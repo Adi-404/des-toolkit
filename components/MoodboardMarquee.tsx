@@ -81,10 +81,10 @@ function Column({ pins, duration, direction, extraClass }: ColumnProps) {
 }
 
 const FLOATING_TAGS: { name: string; color: string; top: string; left: string; rotate: number }[] = [
-    { name: 'Inspiration', color: 'var(--clay-brand-pink)',     top: '12%', left: '32%', rotate: -4 },
-    { name: 'Components',  color: 'var(--clay-brand-teal)',     top: '48%', left: '6%',  rotate: 3 },
-    { name: 'Type',        color: 'var(--clay-brand-peach)',    top: '70%', left: '54%', rotate: -2 },
-    { name: 'Color',       color: 'var(--clay-brand-lavender)', top: '28%', left: '70%', rotate: 5 },
+    { name: 'Colours',     color: 'var(--clay-brand-pink)',     top: '12%', left: '32%', rotate: -4 },
+    { name: 'Motion',      color: 'var(--clay-brand-teal)',     top: '48%', left: '6%',  rotate: 3 },
+    { name: 'Layout',      color: 'var(--clay-brand-peach)',    top: '70%', left: '54%', rotate: -2 },
+    { name: 'Typography',  color: 'var(--clay-brand-lavender)', top: '28%', left: '70%', rotate: 5 },
 ];
 
 export default function MoodboardMarquee() {
@@ -102,9 +102,9 @@ export default function MoodboardMarquee() {
             <div className={styles.fadeBottom} />
 
             <div className={styles.pitch}>
-                <span className={styles.pitchEyebrow}>Inspiration · moodboard</span>
+                <span className={styles.pitchEyebrow}>Your reference library</span>
                 <h2 className={styles.pitchTitle}>
-                    A wall for the design references<br/>you keep coming back to.
+                    A home for the references<br/>you mean to learn from.
                 </h2>
             </div>
 

@@ -1,15 +1,26 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import {
     addLinkAction, addPictureAction, createTagAction, deleteItemAction, deleteTagAction,
-    getMoodboardAction, refreshItemAction, toggleItemTagAction,
+    getMoodboardAction, refreshItemAction, toggleItemFontAction, toggleItemTagAction, updateReferenceAction,
 } from '@/app/actions/moodboard';
-import { TAG_COLORS, type PinItem, type Tag, type TagColor } from '@/lib/moodboard-types';
+import {
+    NOTE_MAX, isUpload,
+    type PinItem, type ReferencePatch, type Tag, type TagColor,
+} from '@/lib/moodboard-types';
+import { BOARDS, CROWDED_BOARD_SIZE, getBoard, type Board, type BoardId } from '@/lib/boards';
+import type { FontRecord } from '@/lib/dal/fonts';
 import { MAX_UPLOAD_BYTES, MAX_UPLOAD_LABEL, tooLargeMessage } from '@/lib/upload-limits';
 import { useSettings, MOODBOARD_DENSITY_PX, type MoodboardDensity } from '@/contexts/SettingsContext';
-import { FOCUS_MOODBOARD_ADD } from '@/lib/topbar-events';
+import BoardPicker from './BoardPicker';
+import TagBar, { TagPicker } from './TagBar';
+import ReferenceSheet from './ReferenceSheet';
 import styles from './Moodboard.module.css';
+
+/** What the board rail can show: everything, one board, or the unsorted pile. */
+export type BoardFilter = 'all' | BoardId | 'unsorted';
 
 // Deterministic bento sizing — stable per item id, well-mixed across the feed.
 type TileSize = 'normal' | 'wide' | 'tall' | 'feature';
@@ -34,12 +45,6 @@ function sizeFor(item: PinItem, index: number): TileSize {
     return 'normal';                     // 70%
 }
 
-const FALLBACK_HUES = ['#ff4d8b', '#1a3a3a', '#b8a4ed', '#ffb084', '#e8b94a', '#a4d4c5', '#ff6b5a'] as const;
-
-function fallbackHue(seed: string): string {
-    return FALLBACK_HUES[hashId(seed) % FALLBACK_HUES.length];
-}
-
 function hostnameOf(url: string): string {
     try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; }
 }
@@ -55,38 +60,49 @@ function arrayBufferToBase64(buffer: ArrayBuffer): string {
     return btoa(binary);
 }
 
-export default function Moodboard() {
+function pinterestSearch(term: string): string {
+    return `https://www.pinterest.com/search/pins/?q=${encodeURIComponent(term)}`;
+}
+
+interface Props {
+    /** Board to open on, from `?board=`. */
+    initialBoard?: BoardFilter;
+    /** Reference to open straight away, from `?ref=`. */
+    initialRef?: string;
+}
+
+export default function Moodboard({ initialBoard = 'all', initialRef }: Props) {
     const { settings, update } = useSettings();
     const density = settings.moodboardDensity;
     const tilePx = MOODBOARD_DENSITY_PX[density];
 
     const [items, setItems] = useState<PinItem[]>([]);
     const [tags, setTags] = useState<Tag[]>([]);
+    const [fonts, setFonts] = useState<FontRecord[]>([]);
+    // Wall-clock time of the last load; "n days ago" is measured against it.
     const [selectedTags, setSelectedTags] = useState<Set<string>>(new Set());
+    const [boardFilter, setBoardFilter] = useState<BoardFilter>(initialBoard);
+
+    // Board + one-line note for the next save. The board follows the rail:
+    // saving while looking at Typography files the reference under Typography.
+    const [saveBoard, setSaveBoard] = useState<BoardId | ''>(
+        initialBoard === 'all' || initialBoard === 'unsorted' ? '' : initialBoard,
+    );
+    const [note, setNote] = useState('');
+
+    // The reference whose sheet is open, and whether to land in its note.
+    const [openId, setOpenId] = useState<string | null>(null);
+    const [openInNote, setOpenInNote] = useState(false);
+    const pendingRefRef = useRef(initialRef ?? null);
     const [loaded, setLoaded] = useState(false);
     const [loadError, setLoadError] = useState<string | null>(null);
 
     const [url, setUrl] = useState('');
     const [adding, setAdding] = useState(false);
     const uploadInputRef = useRef<HTMLInputElement>(null);
-    const urlInputRef = useRef<HTMLInputElement>(null);
 
-    // Topbar CTA dispatches FOCUS_MOODBOARD_ADD when the user is already here;
-    // bring the URL field into view and focus it so the press feels like a
-    // direct shortcut to "add another link".
-    useEffect(() => {
-        function focusInput() {
-            urlInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            urlInputRef.current?.focus({ preventScroll: true });
-        }
-        window.addEventListener(FOCUS_MOODBOARD_ADD, focusInput);
-        return () => window.removeEventListener(FOCUS_MOODBOARD_ADD, focusInput);
-    }, []);
     const [status, setStatus] = useState<{ kind: 'ok' | 'err' | 'info'; text: string } | null>(null);
 
-    const [showTagCreator, setShowTagCreator] = useState(false);
-    const [newTagName, setNewTagName] = useState('');
-    const [newTagColor, setNewTagColor] = useState<TagColor>('pink');
 
     // Tags to apply to the next saved item
     const [pendingTagIds, setPendingTagIds] = useState<Set<string>>(new Set());
@@ -131,12 +147,19 @@ export default function Moodboard() {
             const snap = await getMoodboardAction();
             setItems(snap.items);
             setTags(snap.tags);
+            setFonts(snap.fonts);
             setLoadError(null);
+            // Honour a `?ref=` deep link once, on the first successful load.
+            const wanted = pendingRefRef.current;
+            if (wanted) {
+                pendingRefRef.current = null;
+                if (snap.items.some((i) => i.id === wanted)) setOpenId(wanted);
+            }
         } catch (err) {
             const msg = err instanceof Error ? err.message : String(err);
             setLoadError(msg);
             // Also surface in the dev console for stack traces.
-            console.error('moodboard refresh failed:', err);
+            console.error('library refresh failed:', err);
         } finally {
             setLoaded(true);
         }
@@ -148,16 +171,51 @@ export default function Moodboard() {
 
     // ── Filtering ──
 
-    const filteredItems = useMemo(() => {
-        if (selectedTags.size === 0) return items;
-        return items.filter((item) => item.tagIds.some((id) => selectedTags.has(id)));
-    }, [items, selectedTags]);
-
-    const tagCounts = useMemo(() => {
+    const boardCounts = useMemo(() => {
         const map = new Map<string, number>();
-        for (const item of items) for (const id of item.tagIds) map.set(id, (map.get(id) ?? 0) + 1);
+        for (const item of items) {
+            const key = item.board || 'unsorted';
+            map.set(key, (map.get(key) ?? 0) + 1);
+        }
         return map;
     }, [items]);
+
+    const boardItems = useMemo(() => {
+        if (boardFilter === 'all') return items;
+        if (boardFilter === 'unsorted') return items.filter((i) => !i.board);
+        return items.filter((i) => i.board === boardFilter);
+    }, [items, boardFilter]);
+
+    const filteredItems = useMemo(() => {
+        if (selectedTags.size === 0) return boardItems;
+        return boardItems.filter((item) => item.tagIds.some((id) => selectedTags.has(id)));
+    }, [boardItems, selectedTags]);
+
+    // Tag counts follow the board in view, so tags read as sections of it.
+    const tagCounts = useMemo(() => {
+        const map = new Map<string, number>();
+        for (const item of boardItems) for (const id of item.tagIds) map.set(id, (map.get(id) ?? 0) + 1);
+        return map;
+    }, [boardItems]);
+
+    const unsortedCount = boardCounts.get('unsorted') ?? 0;
+
+    const activeBoard: Board | null = getBoard(boardFilter);
+    const openItem = openId ? items.find((i) => i.id === openId) ?? null : null;
+
+    function chooseBoard(next: BoardFilter) {
+        setBoardFilter(next);
+        setSelectedTags(new Set());
+        if (next !== 'all' && next !== 'unsorted') setSaveBoard(next);
+        // Keep the URL shareable without a navigation.
+        window.history.replaceState(null, '', next === 'all' ? '/library' : `/library?board=${next}`);
+    }
+
+    function openReference(id: string, inNote = false) {
+        setPickerForItemId(null);
+        setOpenInNote(inNote);
+        setOpenId(id);
+    }
 
     function toggleTagFilter(id: string) {
         setSelectedTags((cur) => {
@@ -174,6 +232,11 @@ export default function Moodboard() {
 
     // ── Add link ──
 
+    function savedWhere(item: PinItem): string {
+        const board = getBoard(item.board);
+        return board ? `Saved to ${board.name}` : 'Saved, unsorted';
+    }
+
     async function add(e: React.FormEvent) {
         e.preventDefault();
         const value = url.trim();
@@ -183,15 +246,17 @@ export default function Moodboard() {
         setStatus({ kind: 'info', text: 'Fetching preview…' });
         try {
             const tagIds = [...pendingTagIds];
-            const { item, enriched } = await addLinkAction(value, tagIds);
+            const { item, enriched } = await addLinkAction(value, tagIds, { board: saveBoard, noticed: note });
             setItems((cur) => [item, ...cur]);
             setUrl('');
+            setNote('');
             setPendingTagIds(new Set());
+            const where = savedWhere(item);
             setStatus({
                 kind: 'ok',
                 text: enriched
-                    ? `Saved · ${item.siteName || hostnameOf(item.url)}`
-                    : `Saved · ${hostnameOf(item.url)} (no preview — site may block scrapers)`,
+                    ? `${where} · ${item.siteName || hostnameOf(item.url)}`
+                    : `${where} · ${hostnameOf(item.url)} (no preview, the site may block scrapers)`,
             });
         } catch (err) {
             setStatus({
@@ -222,10 +287,12 @@ export default function Moodboard() {
                 fileName: file.name,
                 mimeType: file.type || 'image/png',
                 tagIds,
+                meta: { board: saveBoard, noticed: note },
             });
             setItems((cur) => [item, ...cur]);
+            setNote('');
             setPendingTagIds(new Set());
-            setStatus({ kind: 'ok', text: `Saved ${file.name}.` });
+            setStatus({ kind: 'ok', text: `${savedWhere(item)} · ${file.name}` });
         } catch (err) {
             setStatus({
                 kind: 'err',
@@ -237,9 +304,16 @@ export default function Moodboard() {
     }
 
     async function removeItem(id: string) {
-        if (!window.confirm('Remove this from your moodboard?')) return;
+        if (!window.confirm('Remove this reference from your library? Its note goes with it.')) return;
         await deleteItemAction(id);
+        setOpenId((cur) => (cur === id ? null : cur));
         setItems((cur) => cur.filter((i) => i.id !== id));
+    }
+
+    /** Save a board or note change from the reference sheet. */
+    async function patchReference(id: string, patch: ReferencePatch) {
+        const stored = await updateReferenceAction(id, patch);
+        setItems((cur) => cur.map((i) => (i.id === id ? { ...i, ...stored } : i)));
     }
 
     async function refreshItem(item: PinItem) {
@@ -249,24 +323,19 @@ export default function Moodboard() {
             setItems((cur) => cur.map((i) => (i.id === item.id ? updated : i)));
             setStatus({ kind: 'ok', text: 'Preview refreshed.' });
         } catch {
-            setStatus({ kind: 'err', text: 'Refresh failed — leaving the previous preview.' });
+            setStatus({ kind: 'err', text: 'Refresh failed. The previous preview is still there.' });
         }
     }
 
     // ── Tag CRUD ──
 
-    async function createNewTag() {
-        const name = newTagName.trim();
-        if (!name) return;
-        const tag = await createTagAction(name, newTagColor);
+    async function createNewTag(name: string, color: TagColor) {
+        const tag = await createTagAction(name, color);
         setTags((cur) => [...cur, tag]);
-        setNewTagName('');
-        setNewTagColor('pink');
-        setShowTagCreator(false);
     }
 
     async function removeTag(id: string, name: string) {
-        if (!window.confirm(`Delete the "${name}" tag? Items keep their other tags.`)) return;
+        if (!window.confirm(`Delete the "${name}" tag? References keep their board and other tags.`)) return;
         await deleteTagAction(id);
         setTags((cur) => cur.filter((t) => t.id !== id));
         setItems((cur) => cur.map((i) => ({ ...i, tagIds: i.tagIds.filter((tid) => tid !== id) })));
@@ -275,6 +344,28 @@ export default function Moodboard() {
             next.delete(id);
             return next;
         });
+    }
+
+    /** A face saved from the reference sheet: add it to the fontbook list, then link it. */
+    async function addFaceToReference(itemId: string, font: FontRecord) {
+        setFonts((cur) => (cur.some((f) => f.id === font.id) ? cur : [font, ...cur]));
+        await toggleItemFont(itemId, font.id);
+    }
+
+    async function toggleItemFont(itemId: string, fontId: string) {
+        const linked = await toggleItemFontAction(itemId, fontId);
+        setItems((cur) =>
+            cur.map((i) =>
+                i.id === itemId
+                    ? {
+                          ...i,
+                          fontIds: linked
+                              ? [...new Set([...i.fontIds, fontId])]
+                              : i.fontIds.filter((f) => f !== fontId),
+                      }
+                    : i,
+            ),
+        );
     }
 
     async function toggleItemTag(itemId: string, tagId: string) {
@@ -295,9 +386,12 @@ export default function Moodboard() {
 
     // ── Render ──
 
+    const crowded = activeBoard !== null && boardItems.length >= CROWDED_BOARD_SIZE && selectedTags.size === 0;
+
     return (
         <div
             className={styles.scroll}
+            data-clay-focus
             onDragEnter={onDragEnter}
             onDragOver={onDragOver}
             onDragLeave={onDragLeave}
@@ -307,18 +401,22 @@ export default function Moodboard() {
                 <div className={styles.dropOverlay}>
                     <div className={styles.dropOverlayInner}>
                         <span className={styles.dropOverlayIcon}>◰</span>
-                        <span className={styles.dropOverlayText}>Drop image to save</span>
+                        <span className={styles.dropOverlayText}>
+                            Drop to save{getBoard(saveBoard) ? ` to ${getBoard(saveBoard)!.name}` : ''}
+                        </span>
                     </div>
                 </div>
             )}
             <div className={styles.container}>
                 <header className={styles.header}>
                     <div>
-                        <div className={styles.eyebrow}>Inspiration · moodboard</div>
-                        <h1 className={styles.title}>Save what you <span className="clay-title-script">love</span>.</h1>
+                        <div className={styles.eyebrow}>
+                            Library{loaded && !loadError ? ` · ${items.length} reference${items.length === 1 ? '' : 's'}` : ''}
+                        </div>
+                        <h1 className={styles.title}>Every link, in one <span className="clay-title-script">place</span>.</h1>
                         <p className={styles.lede}>
-                            Paste a link from <span className="clay-highlight clay-highlight-pink">anywhere</span> — Pinterest, Dribbble, Behance, Canva,
-                            Figma. We fetch the preview; you tag and arrange.
+                            Paste a link or drop an image, give it a home in one of five boards, and say in a
+                            line what caught your eye. That line is how you find it again.
                         </p>
                     </div>
                     <DensityPicker
@@ -329,13 +427,13 @@ export default function Moodboard() {
 
                 <form className={styles.addBar} onSubmit={add}>
                     <input
-                        ref={urlInputRef}
                         type="url"
                         inputMode="url"
                         className={styles.addInput}
                         value={url}
                         onChange={(e) => setUrl(e.target.value)}
                         placeholder="Paste a link to save…"
+                        aria-label="Link to save"
                         spellCheck={false}
                         autoCorrect="off"
                         autoCapitalize="off"
@@ -345,7 +443,7 @@ export default function Moodboard() {
                         className={`${styles.btnPrimary} clay-gradient-border clay-gradient-border-animated`}
                         disabled={adding || !url.trim()}
                     >
-                        {adding ? <><span className={styles.spinner} /> Saving…</> : '+ Save link'}
+                        {adding ? <><span className={styles.spinner} /> Saving…</> : '+ Save reference'}
                     </button>
                     <button
                         type="button"
@@ -370,32 +468,105 @@ export default function Moodboard() {
                             if (uploadInputRef.current) uploadInputRef.current.value = '';
                         }}
                     />
+
+                    <div className={styles.addRow}>
+                        <span className={styles.addRowLabel}>Board</span>
+                        <BoardPicker value={saveBoard} onChange={setSaveBoard} label="Board for the next reference" />
+                    </div>
+                    <div className={styles.addRow}>
+                        <label className={styles.addRowLabel} htmlFor="save-note">Why</label>
+                        <input
+                            id="save-note"
+                            type="text"
+                            className={styles.noteInput}
+                            value={note}
+                            onChange={(e) => setNote(e.target.value)}
+                            maxLength={NOTE_MAX}
+                            placeholder="What caught your eye? One line is enough."
+                        />
+                    </div>
                     {tags.length > 0 && (
-                        <div className={styles.addBarTagRow}>
-                            <span className={styles.addBarTagLabel}>Tag on save:</span>
-                            {tags.map(t => (
-                                <button
-                                    key={t.id}
-                                    type="button"
-                                    data-tag-color={t.color}
-                                    className={`${styles.addBarTagPill} ${pendingTagIds.has(t.id) ? styles.addBarTagPillActive : ''}`}
-                                    onClick={() => togglePendingTag(t.id)}
-                                >
-                                    <span className={styles.tagPillDot} />
-                                    {t.name}
-                                </button>
-                            ))}
+                        <div className={styles.addRow}>
+                            <span className={styles.addRowLabel}>Tags</span>
+                            <div className={styles.addRowPills}>
+                                {tags.map(t => (
+                                    <button
+                                        key={t.id}
+                                        type="button"
+                                        data-tag-color={t.color}
+                                        className={`${styles.addBarTagPill} ${pendingTagIds.has(t.id) ? styles.addBarTagPillActive : ''}`}
+                                        aria-pressed={pendingTagIds.has(t.id)}
+                                        onClick={() => togglePendingTag(t.id)}
+                                    >
+                                        <span className={styles.tagPillDot} />
+                                        {t.name}
+                                    </button>
+                                ))}
+                            </div>
                         </div>
                     )}
                     {status && (
-                        <p className={`${styles.addStatus} ${
-                            status.kind === 'err' ? styles.addStatusErr :
-                            status.kind === 'ok' ? styles.addStatusOk : ''
-                        }`}>
+                        <p
+                            role="status"
+                            className={`${styles.addStatus} ${
+                                status.kind === 'err' ? styles.addStatusErr :
+                                status.kind === 'ok' ? styles.addStatusOk : ''
+                            }`}
+                        >
                             {status.text}
                         </p>
                     )}
                 </form>
+
+                <nav className={styles.boardRail} aria-label="Boards">
+                    <BoardTab
+                        label="All"
+                        count={items.length}
+                        active={boardFilter === 'all'}
+                        onClick={() => chooseBoard('all')}
+                    />
+                    {BOARDS.map((b) => (
+                        <BoardTab
+                            key={b.id}
+                            board={b.id}
+                            label={b.name}
+                            count={boardCounts.get(b.id) ?? 0}
+                            active={boardFilter === b.id}
+                            onClick={() => chooseBoard(b.id)}
+                        />
+                    ))}
+                    {(unsortedCount > 0 || boardFilter === 'unsorted') && (
+                        <BoardTab
+                            board="unsorted"
+                            label="Unsorted"
+                            count={unsortedCount}
+                            active={boardFilter === 'unsorted'}
+                            onClick={() => chooseBoard('unsorted')}
+                        />
+                    )}
+                </nav>
+
+                {activeBoard && boardItems.length > 0 && (
+                    <p className={styles.boardIntro} data-board={activeBoard.id}>
+                        <span className={styles.boardIntroText}>{activeBoard.collect}</span>
+                        <span className={styles.boardIntroBeyond}>
+                            Look beyond interfaces: {activeBoard.lookBeyond.charAt(0).toLowerCase() + activeBoard.lookBeyond.slice(1)}
+                        </span>
+                        {crowded && (
+                            <span className={styles.boardIntroNudge}>
+                                {boardItems.length} references here. When one subject inside this board has enough of
+                                its own, give it a tag so it stays easy to scan.
+                            </span>
+                        )}
+                    </p>
+                )}
+                {boardFilter === 'unsorted' && boardItems.length > 0 && (
+                    <p className={styles.boardIntro} data-board="unsorted">
+                        <span className={styles.boardIntroText}>
+                            These have no board yet. Open one and give it a home.
+                        </span>
+                    </p>
+                )}
 
                 <TagBar
                     tags={tags}
@@ -403,22 +574,16 @@ export default function Moodboard() {
                     counts={tagCounts}
                     onToggle={toggleTagFilter}
                     onClear={clearFilters}
-                    onAddClick={() => setShowTagCreator((s) => !s)}
-                    onDelete={removeTag}
-                    creatorOpen={showTagCreator}
-                    onCloseCreator={() => setShowTagCreator(false)}
-                    newTagName={newTagName}
-                    setNewTagName={setNewTagName}
-                    newTagColor={newTagColor}
-                    setNewTagColor={setNewTagColor}
+                    noun="reference"
                     onCreate={createNewTag}
+                    onDelete={removeTag}
                 />
 
                 {!loaded ? (
-                    <p style={{ color: 'var(--clay-muted)' }}>Loading your moodboard…</p>
+                    <p style={{ color: 'var(--clay-muted)' }}>Loading your library…</p>
                 ) : loadError ? (
                     <div className={styles.empty} style={{ borderStyle: 'solid', borderColor: 'var(--clay-error)' }}>
-                        <span className={styles.emptyTitle} style={{ color: 'var(--clay-error)' }}>Couldn&rsquo;t load the moodboard.</span>
+                        <span className={styles.emptyTitle}>Your library didn&rsquo;t load.</span>
                         <span className={styles.emptyText} style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 13, whiteSpace: 'pre-wrap' }}>
                             {loadError}
                         </span>
@@ -426,16 +591,65 @@ export default function Moodboard() {
                             ↻ Try again
                         </button>
                     </div>
+                ) : items.length === 0 ? (
+                    <div className={`${styles.empty} ${styles.emptyStart}`}>
+                        <span className={styles.emptyTitle}>Start with five boards.</span>
+                        <span className={styles.emptyText}>
+                            Every reference you save goes into one of them. Pick a board, go looking for something
+                            outside your usual taste, and save the first thing that makes you look twice.
+                        </span>
+                        <ul className={styles.startList}>
+                            {BOARDS.map((b) => (
+                                <li key={b.id} data-board={b.id} className={styles.startRow}>
+                                    <button type="button" className={styles.startBoard} onClick={() => chooseBoard(b.id)}>
+                                        <span className={styles.startDot} aria-hidden="true" />
+                                        {b.name}
+                                    </button>
+                                    <span className={styles.startCollect}>{b.collect}</span>
+                                </li>
+                            ))}
+                        </ul>
+                        <Link href="/sources" className={styles.inlineLink}>Where to find references →</Link>
+                    </div>
+                ) : activeBoard && boardItems.length === 0 ? (
+                    <div className={styles.empty} data-board={activeBoard.id}>
+                        <span className={styles.emptyTitle}>Nothing in {activeBoard.name} yet.</span>
+                        <span className={styles.emptyText}>
+                            {activeBoard.collect} Look beyond interfaces too: {activeBoard.lookBeyond.charAt(0).toLowerCase() + activeBoard.lookBeyond.slice(1)}
+                        </span>
+                        <div className={styles.searches}>
+                            <span className={styles.searchesLabel}>Search Pinterest for</span>
+                            {activeBoard.searches.map((term) => (
+                                <a
+                                    key={term}
+                                    href={pinterestSearch(term)}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className={styles.searchChip}
+                                >
+                                    {term} <span aria-hidden="true">↗</span>
+                                </a>
+                            ))}
+                        </div>
+                        <Link href={`/sources#${activeBoard.id}`} className={styles.inlineLink}>
+                            More places to look for {activeBoard.short.toLowerCase()} →
+                        </Link>
+                    </div>
                 ) : filteredItems.length === 0 ? (
                     <div className={styles.empty}>
                         <span className={styles.emptyTitle}>
-                            {items.length === 0 ? 'Nothing saved yet.' : 'No matches for this filter.'}
+                            {selectedTags.size > 0 ? 'No references with these tags here.' : 'Nothing unsorted. Every reference has a home.'}
                         </span>
                         <span className={styles.emptyText}>
-                            {items.length === 0
-                                ? 'Paste a link above to start. Drop in references from anywhere on the web — we’ll grab the preview image, title and source.'
-                                : 'Try a different tag, or click the active tags to clear the filter.'}
+                            {selectedTags.size > 0
+                                ? 'Clear the tag filter, or switch to another board.'
+                                : 'Pick a board above to browse it.'}
                         </span>
+                        {selectedTags.size > 0 && (
+                            <button type="button" className={styles.btnSecondary} onClick={clearFilters}>
+                                Clear tag filter
+                            </button>
+                        )}
                     </div>
                 ) : (
                     <div
@@ -448,7 +662,8 @@ export default function Moodboard() {
                                 item={item}
                                 size={sizeFor(item, idx)}
                                 tags={tags}
-                                onRefresh={() => refreshItem(item)}
+                                showBoard={boardFilter === 'all'}
+                                onOpen={(inNote) => openReference(item.id, inNote)}
                                 onRemove={() => removeItem(item.id)}
                                 pickerOpen={pickerForItemId === item.id}
                                 onTogglePicker={() =>
@@ -460,6 +675,23 @@ export default function Moodboard() {
                     </div>
                 )}
             </div>
+
+            {openItem && (
+                <ReferenceSheet
+                    key={openItem.id}
+                    item={openItem}
+                    tags={tags}
+                    fonts={fonts}
+                    focusNote={openInNote}
+                    onClose={() => setOpenId(null)}
+                    onPatch={(patch) => patchReference(openItem.id, patch)}
+                    onToggleTag={(tagId) => toggleItemTag(openItem.id, tagId)}
+                    onToggleFont={(fontId) => toggleItemFont(openItem.id, fontId)}
+                    onAddFace={(font) => addFaceToReference(openItem.id, font)}
+                    onRefresh={() => refreshItem(openItem)}
+                    onRemove={() => removeItem(openItem.id)}
+                />
+            )}
         </div>
     );
 }
@@ -482,7 +714,7 @@ function DensityPicker({ value, onChange }: DensityPickerProps) {
     return (
         <div className={styles.densityWrap}>
             <span className={styles.densityLabel}>tiles per row</span>
-            <div className={styles.densitySegmented} role="radiogroup" aria-label="Moodboard tile density">
+            <div className={styles.densitySegmented} role="radiogroup" aria-label="Library tile density">
                 {DENSITY_OPTIONS.map((opt) => {
                     const active = value === opt.value;
                     return (
@@ -531,104 +763,28 @@ function DensityGlyph({ tiles }: { tiles: number }) {
     );
 }
 
-interface TagBarProps {
-    tags: Tag[];
-    selected: Set<string>;
-    counts: Map<string, number>;
-    onToggle: (id: string) => void;
-    onClear: () => void;
-    onAddClick: () => void;
-    onDelete: (id: string, name: string) => void;
-    creatorOpen: boolean;
-    onCloseCreator: () => void;
-    newTagName: string;
-    setNewTagName: (s: string) => void;
-    newTagColor: TagColor;
-    setNewTagColor: (c: TagColor) => void;
-    onCreate: () => void;
+interface BoardTabProps {
+    /** Omitted for the "All" tab. */
+    board?: BoardId | 'unsorted';
+    label: string;
+    count: number;
+    active: boolean;
+    onClick: () => void;
 }
 
-function TagBar(p: TagBarProps) {
-    const wrapRef = useRef<HTMLDivElement>(null);
+function BoardTab({ board, label, count, active, onClick }: BoardTabProps) {
     return (
-        <div className={styles.tagBar} ref={wrapRef} style={{ position: 'relative' }}>
-            {p.tags.map((t) => {
-                const active = p.selected.has(t.id);
-                return (
-                    <button
-                        key={t.id}
-                        type="button"
-                        data-tag-color={t.color}
-                        className={`${styles.tagPill} ${active ? styles.tagPillActive : ''}`}
-                        onClick={() => p.onToggle(t.id)}
-                        onContextMenu={(e) => {
-                            e.preventDefault();
-                            p.onDelete(t.id, t.name);
-                        }}
-                        title={`Right-click to delete · ${p.counts.get(t.id) ?? 0} item${(p.counts.get(t.id) ?? 0) === 1 ? '' : 's'}`}
-                    >
-                        <span className={styles.tagPillDot} />
-                        <span>{t.name}</span>
-                        <span className={styles.tagPillCount}>{p.counts.get(t.id) ?? 0}</span>
-                    </button>
-                );
-            })}
-
-            <button type="button" className={styles.tagAdd} onClick={p.onAddClick}>
-                + Tag
-            </button>
-
-            {p.selected.size > 0 && (
-                <>
-                    <span className={styles.tagBarSep} />
-                    <button type="button" className={styles.tagClear} onClick={p.onClear}>
-                        Clear filter
-                    </button>
-                </>
-            )}
-
-            {p.creatorOpen && (
-                <div className={styles.popover} style={{ top: 'calc(100% + 8px)', left: 0 }}>
-                    <span className={styles.popoverLabel}>Tag name</span>
-                    <input
-                        autoFocus
-                        className={styles.popoverInput}
-                        value={p.newTagName}
-                        onChange={(e) => p.setNewTagName(e.target.value)}
-                        onKeyDown={(e) => e.key === 'Enter' && p.onCreate()}
-                        placeholder="e.g. Layouts"
-                        maxLength={40}
-                    />
-                    <span className={styles.popoverLabel}>Color</span>
-                    <div className={styles.colorRow}>
-                        {TAG_COLORS.map((c) => (
-                            <button
-                                key={c}
-                                type="button"
-                                data-tag-color={c}
-                                className={`${styles.colorSwatch} ${p.newTagColor === c ? styles.colorSwatchActive : ''}`}
-                                style={{ ['--swatch' as string]: 'var(--tag-color)' }}
-                                onClick={() => p.setNewTagColor(c)}
-                                aria-label={c}
-                            />
-                        ))}
-                    </div>
-                    <div className={styles.popoverActions}>
-                        <button type="button" className={styles.smallBtn} onClick={p.onCloseCreator}>
-                            Cancel
-                        </button>
-                        <button
-                            type="button"
-                            className={`${styles.smallBtn} ${styles.smallBtnPrimary}`}
-                            onClick={p.onCreate}
-                            disabled={!p.newTagName.trim()}
-                        >
-                            Create tag
-                        </button>
-                    </div>
-                </div>
-            )}
-        </div>
+        <button
+            type="button"
+            data-board={board}
+            className={`${styles.boardTab} ${active ? styles.boardTabActive : ''} ${board ? '' : styles.boardTabAll}`}
+            aria-pressed={active}
+            onClick={onClick}
+        >
+            {board && <span className={styles.boardTabDot} aria-hidden="true" />}
+            <span>{label}</span>
+            <span className={styles.boardTabCount}>{count}</span>
+        </button>
     );
 }
 
@@ -636,49 +792,58 @@ interface TileProps {
     item: PinItem;
     size: TileSize;
     tags: Tag[];
-    onRefresh: () => void;
+    /** Show which board the reference is in (only useful on the "All" view). */
+    showBoard: boolean;
+    /** Open the reference sheet; `true` lands in the note field. */
+    onOpen: (inNote: boolean) => void;
     onRemove: () => void;
     pickerOpen: boolean;
     onTogglePicker: () => void;
     onToggleTag: (tagId: string) => void;
 }
 
-function Tile({ item, size, tags, onRefresh, onRemove, pickerOpen, onTogglePicker, onToggleTag }: TileProps) {
+function Tile({ item, size, tags, showBoard, onOpen, onRemove, pickerOpen, onTogglePicker, onToggleTag }: TileProps) {
     const sizeClass =
         size === 'wide' ? styles.tileWide :
         size === 'tall' ? styles.tileTall :
         size === 'feature' ? styles.tileFeatured : '';
 
-    const host = hostnameOf(item.url);
+    const upload = isUpload(item);
+    const host = upload ? 'Uploaded' : hostnameOf(item.url);
+    const title = item.title || host;
     const itemTags = tags.filter((t) => item.tagIds.includes(t.id));
+    const noteLine = item.noticed || item.why;
+    const board = getBoard(item.board);
 
     return (
-        <div className={`${styles.tile} ${sizeClass}`}>
-            <a
-                href={item.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{ display: 'flex', flexDirection: 'column', textDecoration: 'none', color: 'inherit', flex: 1, minHeight: 0 }}
+        <div className={`${styles.tile} ${sizeClass}`} data-board={item.board || 'unsorted'}>
+            <button
+                type="button"
+                className={styles.tileOpen}
+                onClick={() => onOpen(false)}
+                aria-label={`Open ${title}`}
             >
                 {item.imageUrl ? (
-                    <div
+                    <span
                         className={styles.tileImage}
                         style={{ backgroundImage: `url("${item.imageUrl}")` }}
-                        aria-label={item.title}
                     />
                 ) : (
-                    <div
-                        className={styles.tileFallback}
-                        style={{ ['--fallback-bg' as string]: fallbackHue(item.url) }}
-                    >
-                        {host}
-                    </div>
+                    <span className={styles.tileFallback}>{host}</span>
                 )}
-                <div className={styles.tileBody}>
-                    <span className={styles.tileTitle}>{item.title || host}</span>
-                    <span className={styles.tileSite}>{item.siteName || host}</span>
+                {noteLine && <span className={styles.tileNote}>{noteLine}</span>}
+                <span className={styles.tileBody}>
+                    <span className={styles.tileTitle}>{title}</span>
+                    <span className={styles.tileMeta}>
+                        {showBoard && board && (
+                            <span className={styles.tileBoardDot} title={board.name} aria-hidden="true" />
+                        )}
+                        <span className={styles.tileSite}>
+                            {showBoard && board ? `${board.short} · ` : ''}{item.siteName || host}
+                        </span>
+                    </span>
                     {itemTags.length > 0 && (
-                        <div className={styles.tileTagRow}>
+                        <span className={styles.tileTagRow}>
                             {itemTags.map((t) => (
                                 <span
                                     key={t.id}
@@ -688,35 +853,50 @@ function Tile({ item, size, tags, onRefresh, onRemove, pickerOpen, onTogglePicke
                                     {t.name}
                                 </span>
                             ))}
-                        </div>
+                        </span>
                     )}
-                </div>
-            </a>
+                </span>
+            </button>
+
+            {!noteLine && (
+                <button
+                    type="button"
+                    className={styles.tileWhy}
+                    onClick={() => onOpen(true)}
+                    aria-label={`Add a note to ${title}`}
+                >
+                    why this one?
+                </button>
+            )}
 
             <div className={styles.tileActions}>
+                {!upload && (
+                    <a
+                        href={item.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={styles.iconBtn}
+                        aria-label={`Open source of ${title} in a new tab`}
+                        title="Open source"
+                    >
+                        ↗
+                    </a>
+                )}
                 <button
                     type="button"
                     className={styles.iconBtn}
                     onClick={onTogglePicker}
-                    aria-label="Tag this item"
+                    aria-label="Tag this reference"
+                    aria-expanded={pickerOpen}
                     title="Tag"
                 >
-                    🏷
-                </button>
-                <button
-                    type="button"
-                    className={styles.iconBtn}
-                    onClick={onRefresh}
-                    aria-label="Refresh preview"
-                    title="Refresh"
-                >
-                    ↻
+                    #
                 </button>
                 <button
                     type="button"
                     className={`${styles.iconBtn} ${styles.iconBtnDanger}`}
                     onClick={onRemove}
-                    aria-label="Remove"
+                    aria-label="Remove from library"
                     title="Remove"
                 >
                     ✕
@@ -724,30 +904,12 @@ function Tile({ item, size, tags, onRefresh, onRemove, pickerOpen, onTogglePicke
             </div>
 
             {pickerOpen && (
-                <div className={styles.tagPicker}>
-                    {tags.length === 0 ? (
-                        <div className={styles.tagPickerEmpty}>
-                            No tags yet. Use the &ldquo;+ Tag&rdquo; button at the top.
-                        </div>
-                    ) : (
-                        tags.map((t) => {
-                            const active = item.tagIds.includes(t.id);
-                            return (
-                                <button
-                                    key={t.id}
-                                    type="button"
-                                    data-tag-color={t.color}
-                                    className={`${styles.tagPickerOption} ${active ? styles.tagPickerOptionActive : ''}`}
-                                    onClick={() => onToggleTag(t.id)}
-                                >
-                                    <span className={styles.tagPillDot} />
-                                    <span>{t.name}</span>
-                                    <span className={styles.tagPickerCheck}>✓</span>
-                                </button>
-                            );
-                        })
-                    )}
-                </div>
+                <TagPicker
+                    tags={tags}
+                    activeIds={item.tagIds}
+                    onToggle={onToggleTag}
+                    className={styles.tagPicker}
+                />
             )}
         </div>
     );

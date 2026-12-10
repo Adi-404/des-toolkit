@@ -2,9 +2,11 @@
 
 import { auth } from '@clerk/nextjs/server';
 import {
-    listFonts, addFont, deleteFont,
+    listFonts, addFont, deleteFont, setFontTag,
     type FontRecord, type FontFormat,
 } from '@/lib/dal/fonts';
+import { listTags, createTag, deleteTag, nextTagOrd } from '@/lib/dal/moodboard';
+import { TAG_COLORS, type Tag, type TagColor } from '@/lib/moodboard-types';
 import { MAX_UPLOAD_BYTES, MAX_UPLOAD_LABEL, formatMb } from '@/lib/upload-limits';
 
 const ACCEPTED_FORMATS: FontFormat[] = ['woff2', 'woff', 'ttf', 'otf'];
@@ -28,6 +30,44 @@ export async function listFontsAction(): Promise<FontRecord[]> {
 export async function deleteFontAction(id: string): Promise<void> {
     const userId = await requireUserId();
     await deleteFont(userId, id);
+}
+
+// ── Fontbook: fonts plus their tags ──
+
+export interface FontbookSnapshot {
+    fonts: FontRecord[];
+    /** The fontbook's own tags, separate from the library's. */
+    tags: Tag[];
+}
+
+export async function getFontbookAction(): Promise<FontbookSnapshot> {
+    const userId = await requireUserId();
+    const [fonts, tags] = await Promise.all([listFonts(userId), listTags(userId, 'font')]);
+    return { fonts, tags };
+}
+
+export async function createFontTagAction(name: string, color: TagColor): Promise<Tag> {
+    const userId = await requireUserId();
+    const tag: Tag = {
+        id: uid(),
+        name: name.trim().slice(0, 40) || 'Untitled',
+        color: TAG_COLORS.includes(color) ? color : 'pink',
+        ord: await nextTagOrd(userId),
+        createdAt: nowIso(),
+    };
+    await createTag(userId, tag, 'font');
+    return tag;
+}
+
+export async function deleteFontTagAction(id: string): Promise<void> {
+    const userId = await requireUserId();
+    await deleteTag(userId, id);
+}
+
+/** Tag or untag a face. The caller says which, so a double click can't flip it twice. */
+export async function setFontTagAction(fontId: string, tagId: string, tagged: boolean): Promise<void> {
+    const userId = await requireUserId();
+    await setFontTag(userId, fontId, tagId, tagged);
 }
 
 // ── Add by URL ──
@@ -93,6 +133,8 @@ export async function addFontByUrlAction(rawUrl: string): Promise<FontRecord> {
         fileName: '',
         addedAt: nowIso(),
         hasFile: false,
+        referenceCount: 0,
+        tagIds: [],
     };
 }
 
@@ -150,5 +192,7 @@ export async function addFontByFileAction(input: UploadedFontInput): Promise<Fon
         fileName: input.fileName,
         addedAt,
         hasFile: true,
+        referenceCount: 0,
+        tagIds: [],
     };
 }

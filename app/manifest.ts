@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next';
+import { BRAND } from '@/lib/brand';
 
 /**
  * Web App Manifest — served at /manifest.webmanifest.
@@ -12,15 +13,19 @@ import type { MetadataRoute } from 'next';
  */
 export default function manifest(): MetadataRoute.Manifest {
     return {
-        name: 'des/toolkit — Warm workshop for designers + frontend devs',
-        short_name: 'des toolkit',
-        description:
-            'A browser-based workshop: save inspiration on a moodboard, build a personal type library, and reach for small dev utilities — contrast, JSON, diffs, easing curves — all in one warm tab.',
+        name: `${BRAND.name} — ${BRAND.titleLine}`,
+        short_name: BRAND.plainName,
+        description: BRAND.longDescription,
         start_url: '/',
         display: 'standalone',
         background_color: '#fffaf0',
         theme_color: '#0a0a0a',
-        categories: ['productivity', 'design', 'developer'],
+        categories: ['design', 'productivity'],
+        shortcuts: [
+            { name: 'Library', url: '/library', description: 'Your saved links in five boards' },
+            { name: 'Fontbook', url: '/fonts', description: 'Your saved typefaces' },
+            { name: 'Sources', url: '/sources', description: 'Where to find references' },
+        ],
         icons: [
             { src: '/favicon.ico', sizes: 'any', type: 'image/x-icon' },
             // Dynamic OG image doubles as a maskable icon source — it has the

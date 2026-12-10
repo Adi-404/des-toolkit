@@ -1,0 +1,78 @@
+.row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 32px;
+    padding: 0 12px 0 10px;
+    background: var(--clay-canvas);
+    color: var(--clay-body-strong);
+    border: 1px solid var(--clay-hairline);
+    border-radius: var(--clay-radius-pill);
+    font-family: var(--clay-font-body);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.chip:hover:not(:disabled) { border-color: var(--clay-ink); }
+.chip:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--board-color);
+    flex-shrink: 0;
+}
+
+.chipActive {
+    background: var(--board-color);
+    border-color: var(--board-color);
+    color: var(--board-fg);
+    font-weight: 600;
+}
+
+.chipActive:hover:not(:disabled) { border-color: var(--board-color); }
+
+.chipActive .dot {
+    background: var(--board-fg);
+}
+
+.sm .chip {
+    height: 28px;
+    padding: 0 10px 0 8px;
+    font-size: 12px;
+}
+
+.sm .dot { width: 8px; height: 8px; }
+
+/* ── Read-only badge ── */
+
+.badge {
+    display: inline-flex;
+    align-items: center;
+    height: 20px;
+    padding: 0 8px;
+    border-radius: var(--clay-radius-pill);
+    background: var(--board-color);
+    color: var(--board-fg);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+.badgeUnsorted {
+    background: transparent;
+    color: var(--clay-muted);
+    border: 1px dashed var(--clay-muted-soft);
+}

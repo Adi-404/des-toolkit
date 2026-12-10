@@ -6,25 +6,6 @@ import { useRouter } from 'next/navigation';
 import { useSettings } from '@/contexts/SettingsContext';
 import styles from './ContextMenu.module.css';
 
-interface Topic {
-    name: string;
-    slug: string;
-}
-
-/**
- * Fetches the topics from local storage.
- * @returns An array of topics.
- */
-function getCachedTopics(): Topic[] {
-    try {
-        const raw = localStorage.getItem('dev-diary-topics');
-        if (!raw) return [];
-        return (JSON.parse(raw) as { topics: Topic[] }).topics ?? [];
-    } catch {
-        return [];
-    }
-}
-
 /**
  * Renders the context menu with a GTA V style weapon wheel design.
  */
@@ -33,10 +14,8 @@ export default function ContextMenu() {
     const { settings } = useSettings();
     const [visible, setVisible] = useState(false);
     const [pos, setPos] = useState({ x: 0, y: 0 });
-    const [topics, setTopics] = useState<Topic[]>([]);
 
     // UI State
-    const [mode, setMode] = useState<'main' | 'notes'>('main');
     const [activeIndex, setActiveIndex] = useState<number | null>(null);
     const [isOpenByAlt, setIsOpenByAlt] = useState(false);
 
@@ -60,7 +39,6 @@ export default function ContextMenu() {
         function handleContextMenu(e: MouseEvent) {
             if (!settings.contextMenuEnabled) return;
             e.preventDefault();
-            setTopics(getCachedTopics());
 
             const screenW = window.innerWidth;
             const screenH = window.innerHeight;
@@ -68,7 +46,6 @@ export default function ContextMenu() {
             const y = Math.min(Math.max(e.clientY, 200), screenH - 200);
 
             setPos({ x, y });
-            setMode('main');
             setActiveIndex(null);
             setIsOpenByAlt(false);
             setVisible(true);
@@ -84,7 +61,6 @@ export default function ContextMenu() {
         const handleKeyDownHold = (e: KeyboardEvent) => {
             if (e.key === wheelModifier && !visible && settings.contextMenuEnabled) {
                 e.preventDefault();
-                setTopics(getCachedTopics());
 
                 const screenW = window.innerWidth;
                 const screenH = window.innerHeight;
@@ -97,7 +73,6 @@ export default function ContextMenu() {
                 const y = Math.min(Math.max(my, 200), screenH - 200);
 
                 setPos({ x, y });
-                setMode('main');
                 setActiveIndex(null);
                 setIsOpenByAlt(true);
                 setVisible(true);
@@ -132,32 +107,11 @@ export default function ContextMenu() {
 
     const enabledTools = settings.tools.filter(t => t.enabled);
 
-    const allItems = mode === 'main'
-        ? [
-            ...enabledTools.map(t => ({ ...t, type: 'tool' })),
-            ...(topics.length > 0 ? [{ label: 'Notes', href: '#', icon: '☰', type: 'notes_menu' }] : [])
-        ]
-        : [
-            { label: 'Back', href: '#', icon: '⮌', type: 'back' },
-            ...topics.map((t) => ({
-                label: t.name,
-                href: `/notes/${t.slug}`,
-                icon: t.name.split(' ')[0],
-                type: 'topic'
-            }))
-        ];
+    const allItems = enabledTools;
 
-    const handleExecuteItem = useCallback((item: typeof allItems[0]) => {
-        if (item.type === 'notes_menu') {
-            setMode('notes');
-            setActiveIndex(null);
-        } else if (item.type === 'back') {
-            setMode('main');
-            setActiveIndex(null);
-        } else {
-            router.push(item.href);
-            close();
-        }
+    const handleExecuteItem = useCallback((item: (typeof allItems)[number]) => {
+        router.push(item.href);
+        close();
     }, [router, close]);
 
     useEffect(() => {
@@ -223,7 +177,7 @@ export default function ContextMenu() {
 
     if (!visible) return null;
 
-    const wheelRadius = mode === 'main' ? 140 : 100;
+    const wheelRadius = 140;
     const totalItems = allItems.length;
 
     const displayLabel = activeIndex !== null ? allItems[activeIndex]?.label : 'MENU';
@@ -242,10 +196,7 @@ export default function ContextMenu() {
                 onContextMenu={(e) => { e.preventDefault(); close(); }}
             />
             <div className={styles.wheelMenu} style={{ left: pos.x, top: pos.y }}>
-                <div
-                    className={styles.wheelBackground}
-                    style={mode === 'notes' ? { transform: 'scale(0.75)' } : {}}
-                />
+                <div className={styles.wheelBackground} />
                 <div className={styles.wheelCenter}>
                     <span>{displayLabel}</span>
                 </div>

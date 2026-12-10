@@ -27,10 +27,10 @@ const pub = (name: string) => '/' + encodeURIComponent(name);
 
 interface DemoTag { name: string; color: string; }
 const TAGS: DemoTag[] = [
-    { name: 'Inspiration', color: 'pink' },
-    { name: 'Layouts',     color: 'lavender' },
-    { name: 'Type',        color: 'peach' },
-    { name: 'Color',       color: 'teal' },
+    { name: 'Colours',    color: 'pink' },
+    { name: 'Typography', color: 'lavender' },
+    { name: 'Layout',     color: 'peach' },
+    { name: 'Motion',     color: 'teal' },
 ];
 
 const FONT_DEMOS = [
@@ -141,7 +141,7 @@ function Frame() {
                         <span className={styles.browserDot} style={{ background: '#ff5f57' }} />
                         <span className={styles.browserDot} style={{ background: '#ffbd2e' }} />
                         <span className={styles.browserDot} style={{ background: '#28c840' }} />
-                        <span className={styles.browserUrl}>des/toolkit · /moodboard</span>
+                        <span className={styles.browserUrl}>des/toolkit · /library</span>
                     </div>
 
                     <div className={styles.browserBody}>
@@ -233,7 +233,7 @@ function Frame() {
             >
                 <div className={styles.bentoShell}>
                     <div className={styles.bentoHead}>
-                        <span className={styles.bentoLabel}>moodboard</span>
+                        <span className={styles.bentoLabel}>library</span>
                         <span className={styles.bentoCount}>
                             <span className={styles.bentoCountDot} /> 10 saved
                         </span>
@@ -387,7 +387,7 @@ function Frame() {
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.5, delay: 18.1 }}
                     >
-                        des/toolkit · save what you love
+                        des/toolkit · every link, one place
                     </motion.span>
                 </div>
             </motion.div>

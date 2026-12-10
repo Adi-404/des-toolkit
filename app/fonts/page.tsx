@@ -4,13 +4,13 @@ import FontBook from '@/components/FontBook';
 export const metadata: Metadata = {
     title: 'Fontbook',
     description:
-        'Your personal type library. Browse 65+ curated Google Fonts, paste foundry URLs, or upload your own ' +
-        '.woff2, .woff, .ttf and .otf files. Every card renders the family live.',
+        'Name the typefaces in your references and keep them in one place. Add from 65+ curated Google Fonts, ' +
+        'paste a foundry link, or upload .woff2, .woff, .ttf and .otf files, then link each face to the references that use it.',
     alternates: { canonical: '/fonts' },
     keywords: ['font library', 'google fonts browser', 'font manager', 'type collection', 'woff2 upload', 'foundry'],
     openGraph: {
         title: 'Fontbook — des/toolkit',
-        description: 'Browse, paste, upload — every font card renders live.',
+        description: 'The typefaces behind your references, rendered live and linked to where you saw them.',
         url: '/fonts',
         type: 'website',
     },

@@ -537,6 +537,29 @@
     /* Rendered IN the loaded font. */
 }
 
+/* Where the face is used: the link back into the library. */
+.usedIn {
+    margin: 0;
+    font-size: 12px;
+    color: var(--clay-muted);
+}
+
+.usedInLink {
+    color: var(--clay-ink);
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: var(--clay-hairline);
+    text-underline-offset: 3px;
+}
+
+.usedInLink:hover { text-decoration-color: var(--clay-ink); }
+
+.usedInLink:focus-visible {
+    outline: 2px solid var(--clay-ink);
+    outline-offset: 2px;
+    border-radius: 2px;
+}
+
 .cardFoot {
     display: flex;
     align-items: center;
@@ -577,6 +600,52 @@
 }
 
 .iconBtn:hover { border-color: var(--clay-error); color: var(--clay-error); }
+
+.iconBtnPlain:hover { border-color: var(--clay-ink); color: var(--clay-ink); }
+
+.cardActions {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: none;
+}
+
+/* Opens upward from the card foot so it never pushes the grid around. */
+.tagMenu {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 8px);
+    z-index: 5;
+}
+
+/* ── Tags on a card ── */
+
+.tagRow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.tagChip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px 3px 8px;
+    border: 1px solid var(--clay-hairline);
+    border-radius: var(--clay-radius-pill);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--clay-ink);
+}
+
+.tagChipDot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--tag-color);
+    flex: none;
+}
 
 /* ── Empty state ── */
 

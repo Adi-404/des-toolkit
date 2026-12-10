@@ -1,15 +1,33 @@
 # des/toolkit
 
-A warm, browser-based workshop of design + frontend tools, with a moodboard
-to keep your inspiration in one place. Built on Next.js with libSQL persistence
-and a coherent design system ("Clay") across every tool.
+**One place for all your design links.** A personal reference library for designers.
+
+Design references end up everywhere: browser bookmarks, screenshots, links you
+sent yourself, a dozen pinboards. des/toolkit is the one place to save them,
+sorted so you can find them again:
+
+1. **Five boards.** Colours, Typography, Layout & Composition, Interaction &
+   Motion, Components. Every reference has exactly one home. Tags split a board
+   once it gets crowded.
+2. **A reason on every save.** Each reference can carry a short note: what you
+   noticed and why you saved it. Its source stays attached.
+3. **Typefaces too.** The Fontbook keeps the faces you spot, linked to the
+   references that use them.
+
+The five boards follow the guide *Build Your Personal Reference Library* by
+Molades (designwithrajatpatel). The copy and the implementation here are this
+project's own.
 
 ```
 des/toolkit
-├── 22 tools across 6 labs
-├── Moodboard with OG-fetched preview cards + iOS-style tags
-└── Single warm cream canvas, Inter typography
+├── Library   every saved link and image, in five boards
+├── Fontbook  the typefaces, linked to the references that use them
+└── Sources   where to look, grouped by board
 ```
+
+Built on Next.js with libSQL persistence and one design system ("Clay") across
+every screen. Product positioning lives in [PRODUCT.md](./PRODUCT.md); the name,
+tagline and descriptions used across the app live in `lib/brand.ts`.
 
 ## Quick start
 
@@ -31,10 +49,13 @@ Open <http://localhost:3000>. The dev DB lives at `data/des-toolkit.db`
 | `CLERK_SECRET_KEY` | Same page, "Show secret" | **Server-only** — never paste in chat or commit |
 | `TURSO_DATABASE_URL` | Optional in dev (defaults to a local file) — required in prod | `libsql://…` for prod, `file:…` locally |
 | `TURSO_AUTH_TOKEN` | Required when `TURSO_DATABASE_URL` is a remote `libsql://` URL | |
-| `GEMINI_API_KEY` | [Google AI Studio](https://aistudio.google.com/app/apikey) — only if you want `/gemini` | |
 
-Auth scope: only the persistence routes (`/moodboard`, `/clipboard`,
-`/notes-pad`, `/notes/*`) require sign-in. Every other tool stays public.
+Auth scope: only the routes that store your data (`/library`, `/fonts`)
+require sign-in. `/` and `/sources` stay public.
+
+If you set the Clerk fallback redirect variables, point them at `/library`
+(see `.env.local.example`). The old `/moodboard`, `/practice` and `/review`
+URLs redirect there.
 
 ## Deploying to Vercel
 
@@ -50,7 +71,7 @@ Auth scope: only the persistence routes (`/moodboard`, `/clipboard`,
 3. **Set environment variables** in Vercel project settings:
    - `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`
    - `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`
-   - Optional: `GEMINI_API_KEY`, the four `NEXT_PUBLIC_CLERK_*_URL` vars from
+   - Optional: the four `NEXT_PUBLIC_CLERK_*_URL` vars from
      `.env.local.example` (recommended so sign-in stays on your domain).
 4. **Configure Clerk for your prod domain** — in the Clerk dashboard under
    "Domains", add your Vercel URL (and your custom domain if any).
@@ -59,48 +80,21 @@ Auth scope: only the persistence routes (`/moodboard`, `/clipboard`,
 
 ## What's inside
 
-### Inspiration
+### The library
 
 | Path | What it does |
 |---|---|
-| **/moodboard** | Bento grid of saved links and uploaded pictures. Paste a URL (we fetch og:image / og:title / og:description), drop an image file (saved as a base64 data URL), or both. Tag with iOS-style colour pills, filter the grid by selected tags, refresh per-card preview, click out to source. |
-| **/fonts** | **fontbook** — search a curated catalog of ~65 Google Fonts and click to save, paste a Google Fonts URL, paste a foundry link as a reference, or upload your own `.woff2` / `.woff` / `.ttf` / `.otf` (registered via `@font-face` against `/api/fonts/[id]`). Every card renders the family live. |
-
-### Design tools
-
-For the moments when Figma is overkill — quick reference utilities that all end in copyable CSS or JSON.
-
-| Path | What it does |
-|---|---|
-| **/color/contrast** | WCAG 2.1 contrast ratio for any foreground/background pair, with AA/AAA badges for both small and large text. Plus a 4-up colour-blindness preview (deuteranopia, protanopia, tritanopia, achromatopsia) with per-kind contrast recompute. |
-| **/css/bezier** | Drag two SVG control handles to design an easing curve. Live motion preview animates a dot using your curve via Newton-Raphson `tForX`. Six named presets including a spring-back overshoot. |
-| **/assets/tokens** | Translate colour tokens between CSS variables, Tailwind config, and W3C `tokens.json`. Auto-detects input format. Loose-JSON parser handles unquoted keys + trailing commas. Status row shows token count + a swatch preview strip. |
-| **/assets/svg** | Render any SVG over a transparent checker (light + dark canvas). Light optimizer strips XML decl, comments, metadata/title/desc, Adobe/Sketch/Inkscape namespaces and rounds long decimals. Live byte-savings counter. |
-| **/assets/image** | Drop an image to read MIME type, size, dimensions, aspect ratio. Copy the full base64 data URL. Generate a complete favicon raster set at 16/32/48/64/128/192/512 (canvas-rendered with letterboxing). |
-| **/gemini** | Prompt → image via Google Imagen on the Gemini API. 5 aspect ratios. Server-side key handling — your `GEMINI_API_KEY` never leaves the server. |
-
-### Code & utility
-
-| Path | What it does |
-|---|---|
-| **/diff** | Side-by-side text diff with character-level highlights, line-pair merge buttons (← →), optional sync-scroll. |
-| **/json-formatter** | Format / validate / minify / tree-view JSON. Auto-decodes URL-encoded and Base64-wrapped JSON. Tree view with hover-path display, search, expand/collapse all, sort keys, indent toggle. |
-| **/compare** | Two-pane HTML/CSS playground; each pane drives a sandboxed iframe via `srcDoc`. Layout toggle, viewport simulation, optional sync-scroll. |
-| **/markdown-preview** | Live two-pane GitHub-flavored markdown editor; persistent input; light `oneLight` syntax highlighting on cream code surfaces. |
-| **/clipboard** | Tabbed scratchpad with line numbers, persistent across sessions. Rename tabs, close tabs, copy / clear all. |
-| **/download** | One-keystroke save of whatever's on your clipboard — text or image. ⌘V to read; PNG/JPG/GIF/WebP support. |
-| **/csv-viewer** | Parse, sort, search and export CSV in the browser. |
-| **/jwt-decoder** | Decode and inspect JWT header + payload claims. |
-| **/pomodoro** | Focus timer with optional TensorFlow.js posture monitoring on webcam. |
-| **/notes-pad** | Personal scratchpad notes. |
-| **/notes/[topic]** | Renders external markdown notes from the `dev-diary` repo. |
+| **/library** | Your references. Paste a URL (we fetch og:image / og:title / og:description) or drop an image, choose one of the five boards, and add a line on why you saved it. Filter by board (`/library?board=typography`) and by tag. Opening a reference shows its note (what I noticed, why I saved it), its typefaces, its tags and its source. |
+| **/fonts** | **Fontbook** — the typefaces behind your references. Add from a curated catalog of ~65 Google Fonts, paste a Google Fonts URL or a foundry link, or upload `.woff2` / `.woff` / `.ttf` / `.otf` (registered via `@font-face` against `/api/fonts/[id]`). Every card renders the family live. A face can be added and linked from a reference's sheet in one step, and each font card shows how many references use it. The Fontbook has its own tags (separate from the library's) to label faces and filter the grid. |
+| **/sources** | A public directory of places to find references, grouped by board, including Indian craft and design archives. |
 
 ## Keyboard shortcuts
 
-- **⌘K / Ctrl-K** — open the command palette to search any tool
+- **⌘K / Ctrl-K** — open the command palette to search boards and pages
+- **g l** Library · **g f** Fontbook · **g o** Sources · **g s** Settings
 - **Esc** — close the palette
 - **↑ ↓** — navigate palette results
-- **↵** — open the highlighted tool
+- **↵** — open the highlighted result
 
 ## Stack
 
@@ -109,20 +103,14 @@ For the moments when Figma is overkill — quick reference utilities that all en
 - **TypeScript**
 - **Tailwind CSS v4** (PostCSS) + CSS Modules
 - **Clerk** (`@clerk/nextjs`) for auth — only the persistence routes
-  (`/moodboard`, `/fonts`, `/clipboard`, `/notes-pad`, `/notes/*`) are gated;
-  every other tool stays public.
+  (`/library`, `/fonts`) are gated; everything else stays public.
 - **libSQL** via `@libsql/client` for persistence — local dev uses a `file:`
   URL (`data/des-toolkit.db`); production points at Turso.
 - **motion** for the home/sign-in animated demo + sign-up marquee
-- **diff-match-patch** for the diff tool
-- **react-markdown** + **remark-gfm** for markdown rendering
-- **react-syntax-highlighter** (Prism) for code blocks
-- **TensorFlow.js** + **MobileNet** + **KNN classifier** (lazy-loaded) for the
-  Pomodoro posture detector
 
 ## Design system — "Clay"
 
-Every Clay-styled tool reads on a cream `#fffaf0` canvas, with Inter for
+Every screen reads on a cream `#fffaf0` canvas, with Inter for
 text and a six-colour saturated palette for feature cards (pink, teal,
 lavender, peach, ochre, cream). See [Design.md](./Design.md) for the
 full token spec.
@@ -130,17 +118,17 @@ full token spec.
 ## Project layout
 
 ```
-app/                     Next.js routes (one folder per tool)
-  api/gemini/            Server route for Imagen
+app/                     Next.js routes (library, fonts, sources, settings)
+  api/fonts/             Serves uploaded font files
   actions/               'use server' RPC wrappers around the DAL
-components/              All tool components + .module.css siblings
+components/              Page components + .module.css siblings
 lib/
   db.ts                  SQLite open + schema
-  dal/                   Data access for clipboard, notes, settings, images,
-                         moodboard
-  color.ts               Conversions, WCAG, color-blindness, palette math
-  svg.ts                 SVG metadata + light optimizer
-  tokens.ts              Colour-token format detection + translation
+  brand.ts               Name, tagline and descriptions (one place to rename)
+  boards.ts              The five boards: what to collect, where to look, starter searches
+  sources.ts             The /sources directory
+  dal/                   Data access for settings, fonts and references
+                         (moodboard.ts)
   og.ts                  Server-side OpenGraph metadata fetcher
 data/                    SQLite database (gitignored)
 ```

@@ -2,12 +2,15 @@
 
 import { auth } from '@clerk/nextjs/server';
 import {
-    listAllItems, addItem, getItem, updateItemMetadata, deleteItem,
+    listAllItems, addItem, getItem, updateItemMetadata, updateItemReference, deleteItem,
     listTags, createTag, updateTag, deleteTag, nextTagOrd,
-    addItemTag, removeItemTag,
+    addItemTag, removeItemTag, setItemFont,
     TAG_COLORS,
-    type PinItem, type Tag, type TagColor,
+    type PinItem, type ReferencePatch, type Tag, type TagColor,
 } from '@/lib/dal/moodboard';
+import { listFonts, type FontRecord } from '@/lib/dal/fonts';
+import { isBoardId, type BoardId } from '@/lib/boards';
+import { NOTE_MAX } from '@/lib/moodboard-types';
 import { fetchOgMetadata } from '@/lib/og';
 import { MAX_UPLOAD_BYTES, MAX_UPLOAD_LABEL, formatMb } from '@/lib/upload-limits';
 
@@ -16,7 +19,7 @@ function nowIso(): string { return new Date().toISOString(); }
 
 async function requireUserId(): Promise<string> {
     const { userId } = await auth();
-    if (!userId) throw new Error('Sign in to use the moodboard.');
+    if (!userId) throw new Error('Sign in to use your library.');
     return userId;
 }
 
@@ -25,15 +28,34 @@ async function requireUserId(): Promise<string> {
 export interface MoodboardSnapshot {
     items: PinItem[];
     tags: Tag[];
+    /** The person's fontbook, so a reference can name the faces it uses. */
+    fonts: FontRecord[];
 }
 
 export async function getMoodboardAction(): Promise<MoodboardSnapshot> {
     const userId = await requireUserId();
-    const [items, tags] = await Promise.all([
+    const [items, tags, fonts] = await Promise.all([
         listAllItems(userId),
         listTags(userId),
+        listFonts(userId),
     ]);
-    return { items, tags };
+    return { items, tags, fonts };
+}
+
+// ── Save-time metadata ──
+
+/** What a person can say about a reference at the moment of saving it. */
+export interface SaveMeta {
+    board?: BoardId | '';
+    noticed?: string;
+}
+
+function cleanBoard(board: unknown): BoardId | '' {
+    return isBoardId(board) ? board : '';
+}
+
+function cleanNote(text: unknown): string {
+    return typeof text === 'string' ? text.trim().slice(0, NOTE_MAX) : '';
 }
 
 // ── Items ──
@@ -43,9 +65,15 @@ export interface AddLinkResult {
     enriched: boolean;
 }
 
-export async function addLinkAction(url: string, tagIds: string[] = []): Promise<AddLinkResult> {
+export async function addLinkAction(
+    url: string,
+    tagIds: string[] = [],
+    meta: SaveMeta = {},
+): Promise<AddLinkResult> {
     const userId = await requireUserId();
     const og = await fetchOgMetadata(url);
+    const board = cleanBoard(meta.board);
+    const noticed = cleanNote(meta.noticed);
 
     const id = uid();
     const addedAt = nowIso();
@@ -58,6 +86,8 @@ export async function addLinkAction(url: string, tagIds: string[] = []): Promise
         imageUrl: og.imageUrl,
         siteName: og.siteName,
         addedAt,
+        board,
+        noticed,
     });
 
     // Apply pre-selected tags in one shot if provided.
@@ -77,6 +107,10 @@ export async function addLinkAction(url: string, tagIds: string[] = []): Promise
         siteName: og.siteName,
         addedAt,
         tagIds: tagIds.slice(),
+        fontIds: [],
+        board,
+        noticed,
+        why: '',
     };
     return { item, enriched: Boolean(og.imageUrl || og.description) };
 }
@@ -98,6 +132,8 @@ export interface UploadPictureInput {
     mimeType: string;
     /** Tag IDs to apply at upload time. */
     tagIds?: string[];
+    /** Board and note chosen at upload time. */
+    meta?: SaveMeta;
 }
 
 export async function addPictureAction(input: UploadPictureInput): Promise<AddLinkResult> {
@@ -120,6 +156,9 @@ export async function addPictureAction(input: UploadPictureInput): Promise<AddLi
     const dataUrl = `data:${input.mimeType};base64,${input.dataBase64}`;
     const title = input.fileName.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim() || 'Untitled';
 
+    const board = cleanBoard(input.meta?.board);
+    const noticed = cleanNote(input.meta?.noticed);
+
     const id = uid();
     const addedAt = nowIso();
     await addItem({
@@ -131,6 +170,8 @@ export async function addPictureAction(input: UploadPictureInput): Promise<AddLi
         imageUrl: dataUrl,
         siteName: 'Uploaded',
         addedAt,
+        board,
+        noticed,
     });
 
     const tagIds = input.tagIds ?? [];
@@ -147,6 +188,10 @@ export async function addPictureAction(input: UploadPictureInput): Promise<AddLi
         siteName: 'Uploaded',
         addedAt,
         tagIds: tagIds.slice(),
+        fontIds: [],
+        board,
+        noticed,
+        why: '',
     };
     return { item, enriched: true };
 }
@@ -163,6 +208,20 @@ export async function refreshItemAction(id: string, url: string): Promise<PinIte
     const item = await getItem(userId, id);
     if (!item) throw new Error('Item not found.');
     return item;
+}
+
+/**
+ * Update the board or the note on a reference. Only the fields present in the
+ * patch are written. Returns the cleaned values that were stored.
+ */
+export async function updateReferenceAction(id: string, patch: ReferencePatch): Promise<ReferencePatch> {
+    const userId = await requireUserId();
+    const next: ReferencePatch = {};
+    if (patch.board !== undefined) next.board = cleanBoard(patch.board);
+    if (patch.noticed !== undefined) next.noticed = cleanNote(patch.noticed);
+    if (patch.why !== undefined) next.why = cleanNote(patch.why);
+    await updateItemReference(userId, id, next);
+    return next;
 }
 
 export async function deleteItemAction(id: string): Promise<void> {
@@ -216,4 +275,16 @@ export async function toggleItemTagAction(itemId: string, tagId: string): Promis
     }
     await addItemTag(userId, itemId, tagId);
     return true;
+}
+
+// ── Item ↔ typeface wiring ──
+
+/** Link a fontbook face to a reference, or unlink it. Returns the new state. */
+export async function toggleItemFontAction(itemId: string, fontId: string): Promise<boolean> {
+    const userId = await requireUserId();
+    const item = await getItem(userId, itemId);
+    if (!item) throw new Error('Reference not found.');
+    const linked = !item.fontIds.includes(fontId);
+    await setItemFont(userId, itemId, fontId, linked);
+    return linked;
 }

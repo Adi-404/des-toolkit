@@ -1,83 +1,35 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import {
-    addFontByFileAction, addFontByUrlAction, deleteFontAction, listFontsAction,
+    addFontByFileAction, addFontByUrlAction, createFontTagAction, deleteFontAction,
+    deleteFontTagAction, getFontbookAction, setFontTagAction,
 } from '@/app/actions/fonts';
-import type { FontRecord, FontFormat } from '@/lib/dal/fonts';
+import type { FontRecord } from '@/lib/dal/fonts';
+import type { Tag, TagColor } from '@/lib/moodboard-types';
+import TagBar, { TagPicker } from './TagBar';
 import {
     GOOGLE_FONTS, FONT_CATEGORIES, googleSpecimenUrl, batchedGoogleFontsCss,
     type FontCategory,
 } from '@/lib/google-fonts';
 import { MAX_UPLOAD_BYTES, MAX_UPLOAD_LABEL, tooLargeMessage } from '@/lib/upload-limits';
-import { FOCUS_FONTBOOK_ADD } from '@/lib/topbar-events';
+import { useFontFaces } from '@/lib/use-font-faces';
+import { bytesToBase64, familyFromFilename, formatFromFilename } from '@/lib/font-files';
 import styles from './FontBook.module.css';
 
 const SAMPLE = 'The quick brown fox jumps over the lazy dog. 1234567890';
 const ACCEPTED_EXT = ['.woff2', '.woff', '.ttf', '.otf'];
 
-function bytesToBase64(buffer: ArrayBuffer): string {
-    const bytes = new Uint8Array(buffer);
-    let binary = '';
-    const chunkSize = 0x8000;
-    for (let i = 0; i < bytes.length; i += chunkSize) {
-        binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
-    }
-    return btoa(binary);
-}
-
-function formatFromFilename(name: string): FontFormat | null {
-    const m = name.toLowerCase().match(/\.(woff2|woff|ttf|otf)$/);
-    return m ? (m[1] as FontFormat) : null;
-}
-
-function familyFromFilename(name: string): string {
-    return name
-        .replace(/\.(woff2|woff|ttf|otf)$/i, '')
-        .replace(/[-_]+/g, ' ')
-        .replace(/\b\w/g, (c) => c.toUpperCase())
-        .trim() || 'Untitled';
-}
-
-function googleHref(family: string): string {
-    return `https://fonts.googleapis.com/css2?family=${encodeURIComponent(family).replace(/%20/g, '+')}:wght@300;400;500;600;700&display=swap`;
-}
-
-/** Build the @font-face / <link> declarations for every font in the list.
- *  Google fonts rely on <link> stylesheets; uploaded files get a @font-face
- *  rule that points at /api/fonts/[id]. Reference-only links contribute
- *  nothing — those cards render in a fallback font. */
-function buildFontDeclarations(fonts: FontRecord[]): { links: string[]; faceCss: string } {
-    const links: string[] = [];
-    const faceRules: string[] = [];
-
-    for (const f of fonts) {
-        if (f.format === 'google') {
-            links.push(googleHref(f.family));
-            continue;
-        }
-        if (f.hasFile) {
-            const format = f.format === 'woff2' ? 'woff2'
-                : f.format === 'woff' ? 'woff'
-                : f.format === 'ttf' ? 'truetype'
-                : f.format === 'otf' ? 'opentype'
-                : '';
-            faceRules.push(
-                `@font-face {\n` +
-                `  font-family: '${f.family.replace(/'/g, "\\'")}';\n` +
-                `  src: url('/api/fonts/${f.id}')${format ? ` format('${format}')` : ''};\n` +
-                `  font-display: swap;\n` +
-                `}`,
-            );
-        }
-    }
-
-    return { links, faceCss: faceRules.join('\n\n') };
-}
-
 export default function FontBook() {
     const [fonts, setFonts] = useState<FontRecord[] | null>(null);
     const [loadError, setLoadError] = useState<string | null>(null);
+
+    // The fontbook's own tags: which exist, which filter the grid, and which
+    // card has its tag menu open.
+    const [tags, setTags] = useState<Tag[]>([]);
+    const [selectedTags, setSelectedTags] = useState<Set<string>>(new Set());
+    const [tagMenuFor, setTagMenuFor] = useState<string | null>(null);
 
     const [url, setUrl] = useState('');
     const [pickedFile, setPickedFile] = useState<File | null>(null);
@@ -85,16 +37,6 @@ export default function FontBook() {
     const [submitting, setSubmitting] = useState(false);
     const [status, setStatus] = useState<{ kind: 'ok' | 'err' | 'info'; text: string } | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
-    const urlInputRef = useRef<HTMLInputElement>(null);
-
-    useEffect(() => {
-        function focusInput() {
-            urlInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            urlInputRef.current?.focus({ preventScroll: true });
-        }
-        window.addEventListener(FOCUS_FONTBOOK_ADD, focusInput);
-        return () => window.removeEventListener(FOCUS_FONTBOOK_ADD, focusInput);
-    }, []);
 
     // ── File drop zone ──
     const [dropActive, setDropActive] = useState(false);
@@ -135,17 +77,101 @@ export default function FontBook() {
     const [pickerCategory, setPickerCategory] = useState<FontCategory | 'all'>('all');
     const [savingFamily, setSavingFamily] = useState<string | null>(null);
 
-    async function refresh() {
-        try {
-            const list = await listFontsAction();
-            setFonts(list);
-            setLoadError(null);
-        } catch (err) {
-            setLoadError(err instanceof Error ? err.message : String(err));
+    useEffect(() => {
+        let cancelled = false;
+        (async () => {
+            try {
+                const snap = await getFontbookAction();
+                if (cancelled) return;
+                setFonts(snap.fonts);
+                setTags(snap.tags);
+                setLoadError(null);
+            } catch (err) {
+                if (!cancelled) setLoadError(err instanceof Error ? err.message : String(err));
+            }
+        })();
+        return () => { cancelled = true; };
+    }, []);
+
+    // The tag menu closes on Escape or a click anywhere outside it.
+    useEffect(() => {
+        if (!tagMenuFor) return;
+        function onKey(e: KeyboardEvent) {
+            if (e.key === 'Escape') setTagMenuFor(null);
         }
+        function onDown(e: MouseEvent) {
+            if (!(e.target as Element).closest('[data-tag-menu]')) setTagMenuFor(null);
+        }
+        window.addEventListener('keydown', onKey);
+        window.addEventListener('mousedown', onDown);
+        return () => {
+            window.removeEventListener('keydown', onKey);
+            window.removeEventListener('mousedown', onDown);
+        };
+    }, [tagMenuFor]);
+
+    // ── Tags ──
+
+    const tagCounts = useMemo(() => {
+        const map = new Map<string, number>();
+        for (const f of fonts ?? []) for (const id of f.tagIds) map.set(id, (map.get(id) ?? 0) + 1);
+        return map;
+    }, [fonts]);
+
+    const visibleFonts = useMemo(() => {
+        const all = fonts ?? [];
+        if (selectedTags.size === 0) return all;
+        return all.filter((f) => f.tagIds.some((id) => selectedTags.has(id)));
+    }, [fonts, selectedTags]);
+
+    function toggleTagFilter(id: string) {
+        setSelectedTags((cur) => {
+            const next = new Set(cur);
+            if (next.has(id)) next.delete(id);
+            else next.add(id);
+            return next;
+        });
     }
 
-    useEffect(() => { refresh(); }, []);
+    async function createTag(name: string, color: TagColor) {
+        const tag = await createFontTagAction(name, color);
+        setTags((cur) => [...cur, tag]);
+    }
+
+    async function removeTag(id: string, name: string) {
+        if (!window.confirm(`Delete the "${name}" tag? Your fonts stay in the fontbook.`)) return;
+        try {
+            await deleteFontTagAction(id);
+        } catch {
+            setStatus({ kind: 'err', text: `Couldn’t delete the "${name}" tag.` });
+            return;
+        }
+        setTags((cur) => cur.filter((t) => t.id !== id));
+        setFonts((cur) => (cur ?? []).map((f) => ({ ...f, tagIds: f.tagIds.filter((t) => t !== id) })));
+        setSelectedTags((cur) => {
+            const next = new Set(cur);
+            next.delete(id);
+            return next;
+        });
+    }
+
+    function applyFontTag(fontId: string, tagId: string, tagged: boolean) {
+        setFonts((cur) => (cur ?? []).map((f) => f.id !== fontId ? f : {
+            ...f,
+            tagIds: tagged ? [...new Set([...f.tagIds, tagId])] : f.tagIds.filter((t) => t !== tagId),
+        }));
+    }
+
+    async function toggleFontTag(font: FontRecord, tagId: string) {
+        const tagged = !font.tagIds.includes(tagId);
+        applyFontTag(font.id, tagId, tagged);
+        try {
+            await setFontTagAction(font.id, tagId, tagged);
+        } catch {
+            applyFontTag(font.id, tagId, !tagged);
+            setStatus({ kind: 'err', text: `Couldn’t update the tags on ${font.family}.` });
+        }
+    }
 
     // ── Picker derivations ──
 
@@ -188,41 +214,9 @@ export default function FontBook() {
         link.href = batchedGoogleFontsCss(filteredCatalog.slice(0, 80).map((f) => f.family));
     }, [pickerOpen, filteredCatalog]);
 
-    // Manage the single <link> tag that loads all Google Fonts on the page,
-    // and a single <style> tag that holds all @font-face rules for uploads.
-    const { links, faceCss } = useMemo(() => buildFontDeclarations(fonts ?? []), [fonts]);
-
-    useEffect(() => {
-        // Each Google Fonts URL gets its own <link>, identified by data attribute
-        // so we can clean up cleanly when the list changes.
-        const tag = 'data-fontbook-google';
-        const existing = Array.from(document.querySelectorAll(`link[${tag}]`));
-        const want = new Set(links);
-        for (const el of existing) {
-            const href = el.getAttribute('href');
-            if (!href || !want.has(href)) el.remove();
-        }
-        const have = new Set(existing.map((el) => el.getAttribute('href')));
-        for (const href of links) {
-            if (have.has(href)) continue;
-            const link = document.createElement('link');
-            link.setAttribute('rel', 'stylesheet');
-            link.setAttribute('href', href);
-            link.setAttribute(tag, 'true');
-            document.head.appendChild(link);
-        }
-    }, [links]);
-
-    useEffect(() => {
-        const id = 'fontbook-faces';
-        let style = document.getElementById(id) as HTMLStyleElement | null;
-        if (!style) {
-            style = document.createElement('style');
-            style.id = id;
-            document.head.appendChild(style);
-        }
-        style.textContent = faceCss;
-    }, [faceCss]);
+    // Load every saved face so its card renders live.
+    const saved = useMemo(() => fonts ?? [], [fonts]);
+    useFontFaces(saved, 'fontbook');
 
     // ── Add by URL ──
 
@@ -350,13 +344,13 @@ export default function FontBook() {
             <div className={styles.container}>
                 <header className={styles.header}>
                     <div>
-                        <div className={styles.eyebrow}>fontbook</div>
-                        <h1 className={styles.title}>Your <span className="clay-title-script">type</span> library.</h1>
+                        <div className={styles.eyebrow}>Fontbook</div>
+                        <h1 className={styles.title}>Name the <span className="clay-title-script">faces</span>.</h1>
                         <p className={styles.lede}>
-                            Browse Google Fonts and add favourites with a click, paste any
-                            URL, or upload your own <code>.woff2</code>, <code>.woff</code>,
-                            <code>.ttf</code>, <code>.otf</code> file. Every card renders the
-                            family <span className="clay-highlight clay-highlight-pink">live</span>.
+                            When the type in a reference catches your eye, find out what it is and keep it here,{' '}
+                            <span className="clay-highlight clay-highlight-pink">linked</span> to the references that use it.
+                            Add from Google Fonts, paste a foundry link, or upload a <code>.woff2</code>,{' '}
+                            <code>.woff</code>, <code>.ttf</code> or <code>.otf</code> file.
                         </p>
                     </div>
                 </header>
@@ -364,7 +358,6 @@ export default function FontBook() {
                 <div className={styles.addBar}>
                     <form className={styles.addRow} onSubmit={submitUrl}>
                         <input
-                            ref={urlInputRef}
                             type="url"
                             inputMode="url"
                             className={styles.urlInput}
@@ -530,15 +523,37 @@ export default function FontBook() {
                     </div>
                 ) : (fonts ?? []).length === 0 ? (
                     <div className={styles.empty}>
-                        <span className={styles.emptyTitle}>No fonts saved yet.</span>
+                        <span className={styles.emptyTitle}>No faces named yet.</span>
                         <span className={styles.emptyText}>
-                            Paste a Google Fonts link, drop in a foundry URL as a reference, or
-                            upload a font file from your machine to start your library.
+                            Spot a typeface in one of your references? Add it from Google Fonts, paste
+                            a foundry link, or upload the file. Then link it from the reference.
                         </span>
                     </div>
                 ) : (
+                    <>
+                    <TagBar
+                        tags={tags}
+                        selected={selectedTags}
+                        counts={tagCounts}
+                        noun="face"
+                        placeholder="e.g. Serif, Display, Body text"
+                        onToggle={toggleTagFilter}
+                        onClear={() => setSelectedTags(new Set())}
+                        onCreate={createTag}
+                        onDelete={removeTag}
+                    />
+                    {visibleFonts.length === 0 && (
+                        <div className={styles.empty}>
+                            <span className={styles.emptyTitle}>No faces with these tags.</span>
+                            <span className={styles.emptyText}>
+                                Tag a face from the # button on its card, or clear the filter to see them all.
+                            </span>
+                        </div>
+                    )}
                     <div className={styles.grid}>
-                        {(fonts ?? []).map((font) => {
+                        {visibleFonts.map((font) => {
+                            const fontTags = tags.filter((t) => font.tagIds.includes(t.id));
+                            const menuOpen = tagMenuFor === font.id;
                             const renderable = font.format === 'google' || font.hasFile;
                             const stack = renderable
                                 ? `'${font.family}', sans-serif`
@@ -572,6 +587,27 @@ export default function FontBook() {
                                         {SAMPLE}
                                     </div>
 
+                                    {fontTags.length > 0 && (
+                                        <div className={styles.tagRow}>
+                                            {fontTags.map((t) => (
+                                                <span key={t.id} data-tag-color={t.color} className={styles.tagChip}>
+                                                    <span className={styles.tagChipDot} aria-hidden="true" />
+                                                    {t.name}
+                                                </span>
+                                            ))}
+                                        </div>
+                                    )}
+
+                                    <p className={styles.usedIn}>
+                                        {font.referenceCount > 0 ? (
+                                            <Link href="/library?board=typography" className={styles.usedInLink}>
+                                                In {font.referenceCount} {font.referenceCount === 1 ? 'reference' : 'references'} <span aria-hidden="true">→</span>
+                                            </Link>
+                                        ) : (
+                                            'Not linked to a reference yet'
+                                        )}
+                                    </p>
+
                                     <div className={styles.cardFoot}>
                                         {font.sourceUrl ? (
                                             <a
@@ -585,20 +621,41 @@ export default function FontBook() {
                                         ) : (
                                             <span className={styles.sourceLink}>{font.fileName}</span>
                                         )}
-                                        <button
-                                            type="button"
-                                            className={styles.iconBtn}
-                                            onClick={() => remove(font.id, font.family)}
-                                            aria-label="Remove font"
-                                            title="Remove"
-                                        >
-                                            ✕
-                                        </button>
+                                        <div className={styles.cardActions} data-tag-menu={menuOpen ? '' : undefined}>
+                                            <button
+                                                type="button"
+                                                className={`${styles.iconBtn} ${styles.iconBtnPlain}`}
+                                                onClick={() => setTagMenuFor(menuOpen ? null : font.id)}
+                                                aria-label={`Tag ${font.family}`}
+                                                aria-expanded={menuOpen}
+                                                title="Tag"
+                                            >
+                                                #
+                                            </button>
+                                            <button
+                                                type="button"
+                                                className={styles.iconBtn}
+                                                onClick={() => remove(font.id, font.family)}
+                                                aria-label={`Remove ${font.family}`}
+                                                title="Remove"
+                                            >
+                                                ✕
+                                            </button>
+                                            {menuOpen && (
+                                                <TagPicker
+                                                    tags={tags}
+                                                    activeIds={font.tagIds}
+                                                    onToggle={(tagId) => toggleFontTag(font, tagId)}
+                                                    className={styles.tagMenu}
+                                                />
+                                            )}
+                                        </div>
                                     </div>
                                 </div>
                             );
                         })}
                     </div>
+                    </>
                 )}
             </div>
         </div>

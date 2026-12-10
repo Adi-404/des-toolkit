@@ -14,24 +14,15 @@ interface ToolEntry {
 }
 
 const tools: ToolEntry[] = [
-    { label: 'Moodboard',     href: '/moodboard',        desc: 'Save and tag design inspiration links + pictures', swatch: '#ff4d8b', glyph: '✿', category: 'Inspiration' },
-    { label: 'Fonts',         href: '/fonts',            desc: 'Save Google Fonts links and uploaded font files',  swatch: '#b8a4ed', glyph: 'Aa', category: 'Inspiration' },
-    { label: 'Contrast',      href: '/color/contrast',   desc: 'WCAG ratios + colour-blindness preview',           swatch: '#f5f0e0', glyph: '◐', category: 'Design' },
-    { label: 'Bezier',        href: '/css/bezier',       desc: 'Cubic-bezier easing with motion preview',          swatch: '#b8a4ed', glyph: '∿', category: 'Design' },
-    { label: 'Token lab',     href: '/assets/tokens',    desc: 'Translate CSS ⇄ Tailwind ⇄ tokens.json',           swatch: '#b8a4ed', glyph: '⌗', category: 'Design' },
-    { label: 'SVG viewer',    href: '/assets/svg',       desc: 'Render and lightly clean up SVG markup',           swatch: '#ff4d8b', glyph: '⌬', category: 'Design' },
-    { label: 'Image kit',     href: '/assets/image',     desc: 'Base64, dimensions, favicon set',                  swatch: '#e8b94a', glyph: '◰', category: 'Design' },
-    { label: 'Palette extractor', href: '/color/palette', desc: 'Extract dominant colors from any image',           swatch: '#a4d4c5', glyph: '◈', category: 'Design' },
-    { label: 'Diff Checker',  href: '/diff',             desc: 'Side-by-side text diff with merge',                swatch: '#f5f0e0', glyph: '⇄', category: 'Code' },
-    { label: 'JSON Formatter', href: '/json-formatter',  desc: 'Format, validate and tree-view JSON',              swatch: '#e8b94a', glyph: '{}', category: 'Code' },
-    { label: 'Paste & compare', href: '/compare',        desc: 'Render two HTML/CSS snippets side-by-side',        swatch: '#ff4d8b', glyph: '⏃', category: 'Code' },
-    { label: 'Markdown Preview', href: '/markdown-preview', desc: 'Live two-pane GFM editor',                      swatch: '#f5f0e0', glyph: '¶', category: 'Code' },
-    { label: 'Clipboard',     href: '/clipboard',        desc: 'Tabbed scratchpad with line numbers',              swatch: '#ff4d8b', glyph: '⧉', category: 'Code' },
-    { label: 'Download',      href: '/download',         desc: 'One-key save of clipboard text or image',          swatch: '#f5f0e0', glyph: '↓', category: 'Utility' },
-    { label: 'CSV Viewer',    href: '/csv-viewer',       desc: 'Sort, search, export CSV',                         swatch: '#ffb084', glyph: '▦', category: 'Utility' },
-    { label: 'JWT Decoder',   href: '/jwt-decoder',      desc: 'Decode JWT header + payload',                      swatch: '#b8a4ed', glyph: '⚿', category: 'Utility' },
-    { label: 'Notes Pad',     href: '/notes-pad',        desc: 'Personal scratchpad notes',                        swatch: '#ffb084', glyph: '≡', category: 'Utility' },
-    { label: 'Pomodoro',      href: '/pomodoro',         desc: 'Focus timer with optional posture check',          swatch: '#1a3a3a', glyph: '◔', category: 'Utility' },
+    { label: 'Library',  href: '/library', desc: 'Every link and image you saved, in five boards', swatch: '#ff4d8b', glyph: '✿',  category: 'Page' },
+    { label: 'Fontbook', href: '/fonts',   desc: 'Your typefaces: Google Fonts, links, uploads',   swatch: '#b8a4ed', glyph: 'Aa', category: 'Page' },
+    { label: 'Sources',  href: '/sources', desc: 'Where to find references, by board',             swatch: '#1a3a3a', glyph: '↗',  category: 'Page' },
+    { label: 'Colours board',    href: '/library?board=colours',    desc: 'Palettes, pairings, colour in use',     swatch: '#ff4d8b', glyph: '●', category: 'Board' },
+    { label: 'Typography board', href: '/library?board=typography', desc: 'Type in use: pairings, hierarchy',      swatch: '#b8a4ed', glyph: '●', category: 'Board' },
+    { label: 'Layout board',     href: '/library?board=layout',     desc: 'Grids, spacing, composition',           swatch: '#ffb084', glyph: '●', category: 'Board' },
+    { label: 'Motion board',     href: '/library?board=motion',     desc: 'Interaction, transitions, feedback',    swatch: '#1a3a3a', glyph: '●', category: 'Board' },
+    { label: 'Components board', href: '/library?board=components', desc: 'Buttons, forms, navigation and states', swatch: '#e8b94a', glyph: '●', category: 'Board' },
+    { label: 'Settings', href: '/settings', desc: 'Shortcuts, right-click wheel, tile density', swatch: '#f5f0e0', glyph: '⚙', category: 'Page' },
 ];
 
 interface Props {
@@ -104,7 +95,7 @@ export default function CommandPalette({ onClose }: Props) {
                         type="text"
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
-                        placeholder="Search tools, formats, actions…"
+                        placeholder="Search boards and pages…"
                         className={styles.input}
                     />
                 </div>

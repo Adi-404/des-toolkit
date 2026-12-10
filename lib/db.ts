@@ -33,31 +33,9 @@ const SCHEMA = [
         PRIMARY KEY (user_id, key)
     )`,
 
-    // Clipboard tabs — each user has their own tabs.
-    `CREATE TABLE IF NOT EXISTS clipboard_tabs (
-        id         TEXT PRIMARY KEY,
-        user_id    TEXT NOT NULL,
-        title      TEXT NOT NULL,
-        ord        INTEGER NOT NULL DEFAULT 0,
-        created_at TEXT NOT NULL
-    )`,
-    `CREATE INDEX IF NOT EXISTS clipboard_tabs_user ON clipboard_tabs(user_id)`,
-    `CREATE TABLE IF NOT EXISTS clipboard_content (
-        tab_id  TEXT PRIMARY KEY REFERENCES clipboard_tabs(id) ON DELETE CASCADE,
-        content TEXT NOT NULL DEFAULT ''
-    )`,
-
-    // Notes-pad scratchpad notes.
-    `CREATE TABLE IF NOT EXISTS notes (
-        id         TEXT PRIMARY KEY,
-        user_id    TEXT NOT NULL,
-        title      TEXT NOT NULL,
-        body       TEXT NOT NULL DEFAULT '',
-        created_at TEXT NOT NULL
-    )`,
-    `CREATE INDEX IF NOT EXISTS notes_user ON notes(user_id)`,
-
-    // Moodboard pins, flat across boards (boards UI was removed).
+    // Saved references (the table keeps its original "moodboard" name).
+    // The board + note columns are added by COLUMN_MIGRATIONS below so that
+    // databases created before the reference-library rebrand pick them up.
     `CREATE TABLE IF NOT EXISTS moodboard_items (
         id          TEXT PRIMARY KEY,
         user_id     TEXT NOT NULL,
@@ -105,7 +83,62 @@ const SCHEMA = [
         added_at      TEXT NOT NULL
     )`,
     `CREATE INDEX IF NOT EXISTS fonts_user ON fonts(user_id)`,
+
+    // Reference ↔ typeface join: the faces from the fontbook that a saved
+    // reference uses. Ownership is implicit via the parent rows, as with tags.
+    `CREATE TABLE IF NOT EXISTS moodboard_item_fonts (
+        item_id TEXT NOT NULL REFERENCES moodboard_items(id) ON DELETE CASCADE,
+        font_id TEXT NOT NULL REFERENCES fonts(id) ON DELETE CASCADE,
+        PRIMARY KEY (item_id, font_id)
+    )`,
+    `CREATE INDEX IF NOT EXISTS moodboard_item_fonts_font ON moodboard_item_fonts(font_id)`,
+
+    // Typeface ↔ tag join. Fontbook tags live in moodboard_tags with
+    // scope = 'font', so the library and the fontbook each keep their own set.
+    `CREATE TABLE IF NOT EXISTS font_tags (
+        font_id TEXT NOT NULL REFERENCES fonts(id) ON DELETE CASCADE,
+        tag_id  TEXT NOT NULL REFERENCES moodboard_tags(id) ON DELETE CASCADE,
+        PRIMARY KEY (font_id, tag_id)
+    )`,
+    `CREATE INDEX IF NOT EXISTS font_tags_tag ON font_tags(tag_id)`,
 ];
+
+/**
+ * Additive column migrations. `CREATE TABLE IF NOT EXISTS` never alters a
+ * table that already exists, and SQLite has no `ADD COLUMN IF NOT EXISTS`,
+ * so each column is added only when `pragma_table_info` doesn't list it.
+ * Every column is NOT NULL with a default, so existing rows stay valid.
+ */
+const COLUMN_MIGRATIONS: { table: string; column: string; ddl: string }[] = [
+    // The one board a reference lives in ('' = unsorted). See lib/boards.ts.
+    { table: 'moodboard_items', column: 'board',    ddl: `TEXT NOT NULL DEFAULT ''` },
+    // The save note: what I noticed and why I saved it.
+    { table: 'moodboard_items', column: 'noticed',  ddl: `TEXT NOT NULL DEFAULT ''` },
+    { table: 'moodboard_items', column: 'why',      ddl: `TEXT NOT NULL DEFAULT ''` },
+    // Which page a tag belongs to: 'reference' (library) or 'font' (fontbook).
+    { table: 'moodboard_tags',  column: 'scope',    ddl: `TEXT NOT NULL DEFAULT 'reference'` },
+];
+
+async function applyColumnMigrations(client: Client): Promise<void> {
+    const seen = new Map<string, Set<string>>();
+    for (const m of COLUMN_MIGRATIONS) {
+        let columns = seen.get(m.table);
+        if (!columns) {
+            const info = await client.execute(`SELECT name FROM pragma_table_info('${m.table}')`);
+            columns = new Set(info.rows.map((r) => String(r.name)));
+            seen.set(m.table, columns);
+        }
+        if (columns.has(m.column)) continue;
+        try {
+            await client.execute(`ALTER TABLE ${m.table} ADD COLUMN ${m.column} ${m.ddl}`);
+        } catch (err) {
+            // Two cold starts can race to add the same column; the loser's
+            // "duplicate column name" error means the work is already done.
+            if (!/duplicate column/i.test(err instanceof Error ? err.message : String(err))) throw err;
+        }
+        columns.add(m.column);
+    }
+}
 
 async function applySchema(client: Client): Promise<void> {
     // Foreign keys aren't enforced by default on libSQL; turn them on
@@ -114,6 +147,8 @@ async function applySchema(client: Client): Promise<void> {
     for (const stmt of SCHEMA) {
         await client.execute(stmt);
     }
+    await applyColumnMigrations(client);
+    await client.execute('CREATE INDEX IF NOT EXISTS moodboard_items_board ON moodboard_items(user_id, board)');
 }
 
 /** Get the libSQL client, ensuring schema has been applied. */

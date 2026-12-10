@@ -2,65 +2,81 @@ import Link from 'next/link';
 import MoodboardDemo from './MoodboardDemo';
 import ShortcutScribble from './ShortcutScribble';
 import MarketingFooter from './MarketingFooter';
+import { BOARDS, type BoardId } from '@/lib/boards';
+import { BRAND } from '@/lib/brand';
+import { SOURCE_GROUPS } from '@/lib/sources';
 import styles from './Home.module.css';
 
-interface ToolCard {
-    label: string;
-    href: string;
-    desc: string;
-    glyph: string;
-    tag: string;
-    variant: 'pink' | 'teal' | 'lav' | 'peach' | 'ochre' | 'cream';
-    darkTag?: boolean;
-}
+// ── Content ───────────────────────────────────────────────────────────────
 
-// ── Design tools — the ones that don't have a Figma equivalent we'd lose to ──
-const designTools: ToolCard[] = [
-    { label: 'Contrast',       href: '/color/contrast', desc: 'WCAG ratios + colour-blindness preview for any fg/bg pair.',         glyph: '◐', tag: 'a11y',   variant: 'cream' },
-    { label: 'Bezier',         href: '/css/bezier',     desc: 'Drag handles to design easing curves with a live motion preview.',   glyph: '∿', tag: 'Motion', variant: 'lav' },
-    { label: 'Token lab',      href: '/assets/tokens',  desc: 'Translate colour tokens between CSS, Tailwind, and W3C tokens.json.', glyph: '⌗', tag: 'Tokens', variant: 'peach' },
-    { label: 'SVG viewer',     href: '/assets/svg',     desc: 'Render any SVG, inspect dimensions, strip metadata.',                glyph: '⌬', tag: 'Assets', variant: 'pink',  darkTag: true },
-    { label: 'Image kit',      href: '/assets/image',   desc: 'Drop an image to get base64, dimensions, and a full favicon set.',    glyph: '◰', tag: 'Assets', variant: 'ochre' },
-    { label: 'Palette extractor', href: '/color/palette', desc: 'Drop an image to pull out its dominant colors. Export as hex, CSS vars, or Tailwind.', glyph: '◈', tag: 'Color', variant: 'teal', darkTag: true },
+/** The four questions a reference should survive before it is saved. */
+const SAVE_QUESTIONS = [
+    'What caught my eye, exactly?',
+    'Why does it work?',
+    'What could I learn or reuse from it?',
+    'Where will I look for it later?',
 ];
 
-// ── Code & utility tools — pure dev work, not Figma-overlap ──
-const codeTools: ToolCard[] = [
-    { label: 'Diff Checker',     href: '/diff',             desc: 'Side-by-side text diff with merge buttons and scroll-sync.',     glyph: '⇄',  tag: 'Code',    variant: 'pink', darkTag: true },
-    { label: 'JSON Formatter',   href: '/json-formatter',   desc: 'Format, validate, minify and tree-view JSON in real time.',      glyph: '{}', tag: 'Code',    variant: 'ochre' },
-    { label: 'Paste & compare',  href: '/compare',          desc: 'Render two HTML/CSS snippets in sandboxed iframes for QA.',      glyph: '⏃',  tag: 'Code',    variant: 'lav' },
-    { label: 'Markdown Preview', href: '/markdown-preview', desc: 'Live two-pane GFM editor with light syntax highlighting.',       glyph: '¶',  tag: 'Code',    variant: 'cream' },
-    { label: 'Clipboard',        href: '/clipboard',        desc: 'Tabbed scratchpad with line numbers, persistent across sessions.', glyph: '⧉', tag: 'Code',   variant: 'peach' },
-    { label: 'Download',         href: '/download',         desc: 'One-keystroke save of whatever’s on your clipboard.',        glyph: '↓',  tag: 'Utility', variant: 'cream' },
-    { label: 'CSV Viewer',       href: '/csv-viewer',       desc: 'Parse, sort, search and export CSV — all in the browser.',       glyph: '▦',  tag: 'Utility', variant: 'peach' },
-    { label: 'JWT Decoder',      href: '/jwt-decoder',      desc: 'Decode and inspect JWT header and payload claims.',              glyph: '⚿',  tag: 'Utility', variant: 'lav' },
-    { label: 'Pomodoro',         href: '/pomodoro',         desc: 'Focus timer with optional posture monitoring on webcam.',        glyph: '◔',  tag: 'Focus',   variant: 'teal',  darkTag: true },
-    { label: 'Notes Pad',        href: '/notes-pad',        desc: 'Personal scratchpad notes — saved per user.',                    glyph: '≡',  tag: 'Utility', variant: 'pink', darkTag: true },
+/** What happens between seeing something and finding it again. */
+const SAVE_STEPS = [
+    { name: 'Paste', text: 'A link from anywhere, or drop in a screenshot. The title and preview come along.' },
+    { name: 'Sort',  text: 'Pick one of the five boards. One home each, so you always know where to look.' },
+    { name: 'Note',  text: 'One line on what caught your eye. Optional, and the reason you will find it later.' },
+    { name: 'Find',  text: 'Open a board and narrow it with your own tags. The source link stays attached.' },
 ];
 
-function Card({ c }: { c: ToolCard }) {
-    return (
-        <Link href={c.href} className={`${styles.card} ${styles[c.variant]}`}>
-            <div>
-                <div className={styles.cardHead}>
-                    <span className={styles.cardGlyph}>{c.glyph}</span>
-                    <span className={`${styles.cardTag} ${c.darkTag ? styles.cardTagDark : ''}`}>
-                        {c.tag}
-                    </span>
+/** A few places from the Sources page, as a taste of what is listed there. */
+const SOURCE_COUNT = SOURCE_GROUPS.reduce((n, group) => n + group.sources.length, 0);
+const SOURCE_SAMPLE = SOURCE_GROUPS.filter((g) => g.board).map((g) => g.sources[0].name);
+
+// ── Board vignettes ───────────────────────────────────────────────────────
+// A small drawing of what each board holds, built from the same shapes the
+// product uses. Decorative: the card's text carries the meaning.
+
+function BoardArt({ board }: { board: BoardId }) {
+    switch (board) {
+        case 'colours':
+            return (
+                <div className={`${styles.art} ${styles.artColours}`} aria-hidden="true">
+                    <span /><span /><span /><span />
                 </div>
-                <h3 className={styles.cardTitle}>{c.label}</h3>
-                <p className={styles.cardDesc}>{c.desc}</p>
-            </div>
-            <span className={styles.cardFoot}>
-                Open <span className={styles.cardArrow}>→</span>
-            </span>
-        </Link>
-    );
+            );
+        case 'typography':
+            return (
+                <div className={`${styles.art} ${styles.artType}`} aria-hidden="true">
+                    <span className={styles.artTypeGlyph}>Aa</span>
+                    <span className={styles.artTypeLines}><i /><i /><i /></span>
+                </div>
+            );
+        case 'layout':
+            return (
+                <div className={`${styles.art} ${styles.artLayout}`} aria-hidden="true">
+                    <span /><span /><span /><span />
+                </div>
+            );
+        case 'motion':
+            return (
+                <div className={`${styles.art} ${styles.artMotion}`} aria-hidden="true">
+                    <svg viewBox="0 0 120 64" preserveAspectRatio="none">
+                        <path d="M4 60 C 44 60, 40 4, 116 4" />
+                    </svg>
+                    <span className={styles.artMotionDot} />
+                </div>
+            );
+        case 'components':
+            return (
+                <div className={`${styles.art} ${styles.artComponents}`} aria-hidden="true">
+                    <span>Default</span>
+                    <span>Hover</span>
+                    <span>Disabled</span>
+                </div>
+            );
+    }
 }
 
 export default function Home() {
     return (
-        <div className={styles.scroll}>
+        <div className={styles.scroll} data-clay-focus>
             <div className={styles.container}>
                 <section className={styles.hero}>
                     <div>
@@ -70,18 +86,16 @@ export default function Home() {
                                 des<span className={styles.heroEyebrowSlash}>/</span>toolkit
                             </span>
                             <span className={styles.heroEyebrowDivider} aria-hidden="true" />
-                            <span className={styles.heroEyebrowScript}>workshop · alpha</span>
+                            <span className={styles.heroEyebrowScript}>reference library · {BRAND.stage}</span>
                         </span>
                         <h1 className={styles.heroTitle}>
                             {/* Visually-hidden brand prefix — keeps the aesthetic
                                 phrase intact while giving search engines and
-                                screen readers the actual page identity ("des
-                                toolkit"). aria-hidden is *not* set: this text
-                                should be read by AT users too. */}
-                            <span className={styles.srOnly}>des toolkit — </span>
-                            A warmer place to{' '}
+                                screen readers the actual page identity. */}
+                            <span className={styles.srOnly}>{BRAND.plainName}, a reference library for designers. </span>
+                            One place for all your{' '}
                             <span className={styles.heroAccentWrap}>
-                                <span className={styles.heroAccent}>design</span>
+                                <span className={styles.heroAccent}>links</span>
                                 <svg
                                     className={styles.heroAccentDoodle}
                                     viewBox="0 0 200 18"
@@ -94,22 +108,23 @@ export default function Home() {
                                         d="M2 12 C 40 4, 80 18, 120 8 S 180 16, 198 10"
                                     />
                                 </svg>
-                            </span>{' '}
-                            in.
+                            </span>
+                            .
                         </h1>
                         <p className={styles.heroSub}>
-                            A moodboard for the references that <span className={`${styles.highlight} ${styles.highlightPink}`}>inspire you</span>,
-                            a fontbook for the type you collect, and a small kit of dev tools you reach for between
-                            the big ones.
+                            Palettes, typefaces, layouts, interactions, components: the things you keep
+                            bookmarking, screenshotting and losing. Save them here in{' '}
+                            <span className={`${styles.highlight} ${styles.highlightPink}`}>five boards</span>,
+                            each with a line on why you kept it.
                         </p>
                         <div className={styles.heroActions}>
                             <Link
-                                href="/moodboard"
+                                href="/library"
                                 className={`${styles.btnPrimary} clay-gradient-border clay-gradient-border-animated`}
                             >
-                                Open moodboard
+                                Start your library
                             </Link>
-                            <Link href="/fonts" className={styles.btnSecondary}>Browse fonts →</Link>
+                            <Link href="/sources" className={styles.btnSecondary}>Where to find references →</Link>
                         </div>
                         <ShortcutScribble variant="inline" />
                     </div>
@@ -117,112 +132,150 @@ export default function Home() {
                     <MoodboardDemo />
                 </section>
 
-                {/* ── Headline cards: Moodboard + Fonts ── */}
+                {/* ── Organise: the five boards ── */}
                 <section>
                     <header className={styles.sectionHead}>
-                        <div>
-                            <div className={styles.sectionEyebrow}>
-                                Inspiration
-                                <span className={styles.sectionNote}>the keepers</span>
-                            </div>
-                            <h2 className={styles.sectionTitle}>Save what you love.</h2>
-                        </div>
+                        <h2 className={styles.sectionTitle}>Five boards. One home each.</h2>
                         <p className={styles.sectionLede}>
-                            Two libraries that <span className={styles.highlight}>build over time</span>. Drop a link, drop an image,
-                            drop a font file — we keep them organised, tagged, and instantly
-                            visible.
+                            Every reference goes into exactly one, so six months from now you know where to look.
+                            Tags split a board once it gets <span className={styles.highlight}>crowded</span>.
                         </p>
                     </header>
-                    <div className={`${styles.grid} ${styles.gridTwo}`}>
-                        <Link
-                            href="/moodboard"
-                            className={`${styles.card} ${styles.pink} clay-gradient-border clay-gradient-border-animated`}
-                        >
-                            <div>
-                                <div className={styles.cardHead}>
-                                    <span className={styles.cardGlyph}>✿</span>
-                                    <span className={`${styles.cardTag} ${styles.cardTagDark}`}>Moodboard</span>
+                    <div className={styles.boards}>
+                        {BOARDS.map((board) => (
+                            <Link
+                                key={board.id}
+                                href={`/library?board=${board.id}`}
+                                data-board={board.id}
+                                className={`${styles.card} ${styles.boardCard}`}
+                            >
+                                <BoardArt board={board.id} />
+                                <div>
+                                    <h3 className={styles.cardTitle}>{board.name}</h3>
+                                    <p className={styles.boardCollect}>{board.collect}</p>
+                                    <p className={styles.boardBeyond}>Look beyond: {board.lookBeyond.charAt(0).toLowerCase() + board.lookBeyond.slice(1)}</p>
                                 </div>
-                                <h3 className={styles.cardTitle}>Moodboard</h3>
-                                <p className={styles.cardDesc}>
-                                    Bento-grid of saved links and uploaded pictures. Tag in iOS-style
-                                    colours, refresh previews, click out to source. All saved per user.
-                                </p>
-                                <div className={styles.cardFeatures}>
-                                    <span className={styles.cardFeature}>⌕ Paste any URL</span>
-                                    <span className={styles.cardFeature}>⬆ Drop images</span>
-                                    <span className={styles.cardFeature}>⬧ iOS colour tags</span>
-                                </div>
-                            </div>
-                            <span className={styles.cardFoot}>
-                                Open moodboard <span className={styles.cardArrow}>→</span>
-                            </span>
-                        </Link>
-                        <Link
-                            href="/fonts"
-                            className={`${styles.card} ${styles.lav} clay-gradient-border clay-gradient-border-animated`}
-                        >
-                            <div>
-                                <div className={styles.cardHead}>
-                                    <span className={styles.cardGlyph}>Aa</span>
-                                    <span className={styles.cardTag}>fontbook · new</span>
-                                </div>
-                                <h3 className={styles.cardTitle}>fontbook</h3>
-                                <p className={styles.cardDesc}>
-                                    Your personal type library. Browse 65+ curated Google Fonts,
-                                    paste foundry links, or upload your own files — every card
-                                    renders the family live in real time.
-                                </p>
-                                <div className={styles.cardFeatures}>
-                                    <span className={styles.cardFeature}>✦ 65+ Google Fonts</span>
-                                    <span className={styles.cardFeature}>⬆ Upload .woff2/.otf</span>
-                                    <span className={styles.cardFeature}>⌕ Search & filter</span>
-                                </div>
-                            </div>
-                            <span className={styles.cardFoot}>
-                                Open fontbook <span className={styles.cardArrow}>→</span>
-                            </span>
-                        </Link>
+                                <span className={styles.cardFoot}>
+                                    Open board <span className={styles.cardArrow}>→</span>
+                                </span>
+                            </Link>
+                        ))}
                     </div>
                 </section>
 
-                {/* ── Design tools — for moments you don't want to open Figma ── */}
-                <section style={{ marginTop: 'var(--clay-space-section)' }}>
-                    <header className={styles.sectionHead}>
-                        <div>
-                            <div className={styles.sectionEyebrow}>
-                                Design tools
-                                <span className={styles.sectionNote}>quick fixes</span>
-                            </div>
-                            <h2 className={styles.sectionTitle}>For when Figma is overkill.</h2>
-                        </div>
-                        <p className={styles.sectionLede}>
-                            Quick reference utilities — contrast checks, easing curves, token
-                            translations, asset prep — that all end in <span className={`${styles.highlight} ${styles.highlightTeal}`}>copyable CSS or JSON</span>.
+                {/* ── Saving: the one dark band ── */}
+                <section className={styles.band}>
+                    <div className={styles.bandHead}>
+                        <h2 className={styles.bandTitle}>
+                            From open tab to board in{' '}
+                            <span className={styles.bandAccent}>one paste</span>.
+                        </h2>
+                        <p className={styles.bandLede}>
+                            Bookmarks, screenshots, links you sent yourself: they all end up in the same
+                            place, with a picture you recognise and the source still attached.
                         </p>
-                    </header>
-                    <div className={styles.grid}>
-                        {designTools.map((c) => <Card key={c.href} c={c} />)}
+                    </div>
+                    <ol className={styles.steps}>
+                        {SAVE_STEPS.map((step, i) => (
+                            <li key={step.name} className={styles.step}>
+                                <span className={styles.stepNum}>{i + 1}</span>
+                                <h3 className={styles.stepName}>{step.name}</h3>
+                                <p className={styles.stepText}>{step.text}</p>
+                            </li>
+                        ))}
+                    </ol>
+                    <div className={styles.bandFoot}>
+                        <Link href="/library" className={styles.btnOnDark}>Open your library</Link>
+                        <span className={styles.bandNote}>
+                            Uploads sit in the same five boards as links.
+                        </span>
                     </div>
                 </section>
 
-                {/* ── Code & utility tools ── */}
-                <section style={{ marginTop: 'var(--clay-space-section)' }}>
-                    <header className={styles.sectionHead}>
-                        <div>
-                            <div className={styles.sectionEyebrow}>
-                                Code & utility
-                                <span className={styles.sectionNote}>between commits</span>
-                            </div>
-                            <h2 className={styles.sectionTitle}>The small things, fast.</h2>
+                {/* ── The note ── */}
+                <section className={styles.noteSection}>
+                    <div className={styles.noteCopy}>
+                        <h2 className={styles.sectionTitle}>A reference earns its place with a reason.</h2>
+                        <p className={styles.noteLede}>
+                            Looking good isn&rsquo;t enough to be worth keeping. Before something goes in,
+                            it should survive four questions.
+                        </p>
+                        <ul className={styles.questions}>
+                            {SAVE_QUESTIONS.map((q) => <li key={q}>{q}</li>)}
+                        </ul>
+                        <p className={styles.noteRule}>
+                            Can&rsquo;t answer? You probably don&rsquo;t need it. One honest line is enough.
+                        </p>
+                    </div>
+
+                    {/* A reference as the product stores it: picture, note, typeface, source. */}
+                    <figure className={styles.specimen} data-board="typography">
+                        <div className={styles.specimenPoster} aria-hidden="true">
+                            <span className={styles.specimenKicker}>Open studio</span>
+                            <span className={styles.specimenHead}>Slow<br />down.</span>
+                            <span className={styles.specimenFoot}>Saturday · 11 to 4 · Free</span>
+                            <i className={styles.pin} style={{ top: '30%', left: '62%' }}>1</i>
+                            <i className={styles.pin} style={{ top: '22%', left: '14%' }}>2</i>
+                            <i className={styles.pin} style={{ top: '82%', left: '70%' }}>3</i>
                         </div>
+                        <figcaption className={styles.specimenNote}>
+                            <span className={styles.specimenBoard}>Typography</span>
+                            <dl>
+                                <dt><i className={styles.pinInline}>1</i>What I noticed</dt>
+                                <dd>Two type sizes. Nothing competes.</dd>
+                                <dt><i className={styles.pinInline}>2</i>Why I saved it</dt>
+                                <dd>Space does the grouping. No lines, no boxes.</dd>
+                                <dt><i className={styles.pinInline}>3</i>Typeface</dt>
+                                <dd>Inter, kept in the Fontbook.</dd>
+                            </dl>
+                            <span className={styles.specimenSource}>Source kept with the link, so you can credit it.</span>
+                        </figcaption>
+                    </figure>
+                </section>
+
+                {/* ── Beside the library: typefaces, and where to look ── */}
+                <section>
+                    <header className={styles.sectionHead}>
+                        <h2 className={styles.sectionTitle}>Two more shelves.</h2>
                         <p className={styles.sectionLede}>
-                            JSON, diffs, markdown, clipboard, JWT, CSV, focus timer, notes —
-                            the moments between commits. <span className={`${styles.highlight} ${styles.highlightPink}`}>All client-side</span>.
+                            One for the typefaces you spot, one for when a board is looking{' '}
+                            <span className={`${styles.highlight} ${styles.highlightTeal}`}>thin</span>.
                         </p>
                     </header>
-                    <div className={styles.grid}>
-                        {codeTools.map((c) => <Card key={c.href} c={c} />)}
+                    <div className={styles.shelves}>
+                        <Link href="/fonts" className={`${styles.card} ${styles.shelf} ${styles.shelfFonts}`}>
+                            <div className={styles.faces} aria-hidden="true">
+                                <span className={styles.faceSans}>Ag</span>
+                                <span className={styles.faceSerif}>Ag</span>
+                                <span className={styles.faceMono}>Ag</span>
+                                <span className={styles.faceScript}>Ag</span>
+                            </div>
+                            <div>
+                                <h3 className={styles.cardTitle}>Fontbook</h3>
+                                <p className={styles.shelfText}>
+                                    Save a typeface from Google Fonts, a foundry link or a font file. See it
+                                    set in itself, and link it to the references that use it.
+                                </p>
+                            </div>
+                            <span className={styles.cardFoot}>
+                                Open Fontbook <span className={styles.cardArrow}>→</span>
+                            </span>
+                        </Link>
+                        <Link href="/sources" className={`${styles.card} ${styles.shelf} ${styles.shelfSources}`}>
+                            <ul className={styles.sourceSample} aria-hidden="true">
+                                {SOURCE_SAMPLE.map((name) => <li key={name}>{name}</li>)}
+                            </ul>
+                            <div>
+                                <h3 className={styles.cardTitle}>Sources</h3>
+                                <p className={styles.shelfText}>
+                                    {SOURCE_COUNT} places worth browsing, grouped by the same five boards,
+                                    plus things to photograph when you are away from a screen.
+                                </p>
+                            </div>
+                            <span className={styles.cardFoot}>
+                                Browse sources <span className={styles.cardArrow}>→</span>
+                            </span>
+                        </Link>
                     </div>
                 </section>
 

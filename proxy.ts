@@ -1,12 +1,10 @@
 import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server';
 
-// Only the data-storing routes need a session. Stateless tools stay public.
+// Only the data-storing routes need a session. The home page and the
+// sources directory stay public.
 const isProtectedRoute = createRouteMatcher([
-    '/moodboard(.*)',
+    '/library(.*)',
     '/fonts(.*)',
-    '/clipboard(.*)',
-    '/notes-pad(.*)',
-    '/notes(.*)',
 ]);
 
 export default clerkMiddleware(async (auth, req) => {

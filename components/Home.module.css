@@ -33,7 +33,7 @@
 
 /* Replaces the flat cream pill — now a relatable, designed badge:
    a pulsing pink dot, the brand wordmark in Inter, a slim divider, and
-   "workshop · alpha" in Caveat. Wrapped in the project's signature
+   the surface name in Caveat. Wrapped in the project's signature
    gradient-border ring so it ties into the rest of the page. */
 .heroEyebrow {
     --borderWidth: 1px;
@@ -198,15 +198,6 @@
     .highlight { animation: none; }
 }
 
-/* "alpha" badge in the footer — keep it small + handwritten so it reads as a
-   personal annotation, not a hard label. */
-.footerStamp {
-    font-family: var(--clay-font-script);
-    color: var(--clay-brand-pink);
-    font-size: 20px;
-    margin-left: 2px;
-}
-
 .heroActions {
     display: flex;
     gap: var(--clay-space-sm);
@@ -250,88 +241,6 @@
     border-color: var(--clay-ink);
 }
 
-/* ── Hero illustration card ── */
-
-.heroArt {
-    background: var(--clay-surface-soft);
-    border-radius: var(--clay-radius-xl);
-    aspect-ratio: 1.05 / 1;
-    position: relative;
-    overflow: hidden;
-    padding: var(--clay-space-xl);
-    display: flex;
-    align-items: flex-end;
-}
-
-/* Stylized stacked "mountain" forms — playful, claymation-flavored */
-.mountains {
-    position: absolute;
-    inset: 0;
-}
-
-.mountain {
-    position: absolute;
-    border-radius: 50% 50% 0 0 / 70% 70% 0 0;
-    filter: drop-shadow(0 8px 24px rgba(10, 10, 10, 0.06));
-}
-
-.m1 {
-    background: var(--clay-brand-peach);
-    width: 60%;
-    height: 70%;
-    bottom: 18%;
-    left: -8%;
-}
-
-.m2 {
-    background: var(--clay-brand-pink);
-    width: 55%;
-    height: 60%;
-    bottom: 18%;
-    left: 28%;
-}
-
-.m3 {
-    background: var(--clay-brand-ochre);
-    width: 50%;
-    height: 75%;
-    bottom: 18%;
-    left: 55%;
-}
-
-.sun {
-    position: absolute;
-    width: 90px;
-    height: 90px;
-    border-radius: 50%;
-    background: var(--clay-brand-lavender);
-    top: 14%;
-    right: 18%;
-    filter: drop-shadow(0 6px 20px rgba(184, 164, 237, 0.5));
-}
-
-.ground {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    height: 18%;
-    background: var(--clay-brand-teal);
-}
-
-.heroArtLabel {
-    position: relative;
-    z-index: 2;
-    background: var(--clay-canvas);
-    padding: 8px 14px;
-    border-radius: var(--clay-radius-pill);
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 1.5px;
-    text-transform: uppercase;
-    color: var(--clay-ink);
-}
-
 /* ── Section heading ── */
 
 .sectionHead {
@@ -341,15 +250,6 @@
     gap: var(--clay-space-lg);
     margin-bottom: var(--clay-space-xl);
     flex-wrap: wrap;
-}
-
-.sectionEyebrow {
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 1.5px;
-    text-transform: uppercase;
-    color: var(--clay-muted);
-    margin-bottom: var(--clay-space-xs);
 }
 
 .sectionTitle {
@@ -367,24 +267,6 @@
     font-size: 16px;
     max-width: 420px;
     line-height: 1.55;
-}
-
-/* Tiny crayon companion to the section eyebrow — handwritten note in the
-   margin. Stays muted so the Inter eyebrow keeps the visual lead. */
-.sectionNote {
-    display: inline-block;
-    margin-left: 8px;
-    font-family: var(--clay-font-script);
-    font-size: 18px;
-    color: var(--clay-muted-soft);
-    letter-spacing: 0.2px;
-    transform: rotate(-2deg);
-    transform-origin: left center;
-    animation: clay-wobble 6s ease-in-out infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .sectionNote { animation: none; }
 }
 
 /* Hand-drawn underline that sketches itself on view. The SVG path is
@@ -413,23 +295,6 @@
     stroke-linecap: round;
 }
 
-/* ── Tool grid ── */
-
-.grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: var(--clay-space-lg);
-}
-
-/* Two-column variant used for the headline Moodboard + Fonts row.
-   Lives in CSS so the media queries can actually override it on phones —
-   the previous inline `style={{ gridTemplateColumns: '1fr 1fr' }}` always
-   beat the @media rule, leaving the two cards squished side-by-side on
-   narrow viewports. */
-.gridTwo {
-    grid-template-columns: 1fr 1fr;
-}
-
 .card {
     border-radius: var(--clay-radius-xl);
     padding: var(--clay-space-xl);
@@ -447,36 +312,6 @@
     transform: translateY(-4px);
 }
 
-.cardHead {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: var(--clay-space-md);
-}
-
-.cardGlyph {
-    font-family: var(--clay-font-display);
-    font-size: 28px;
-    font-weight: 500;
-    line-height: 1;
-}
-
-.cardTag {
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 1.2px;
-    text-transform: uppercase;
-    padding: 4px 10px;
-    border-radius: var(--clay-radius-pill);
-    background: rgba(255, 255, 255, 0.6);
-    color: var(--clay-ink);
-}
-
-.cardTagDark {
-    background: rgba(10, 10, 10, 0.18);
-    color: var(--clay-on-dark);
-}
-
 .cardTitle {
     font-family: var(--clay-font-display);
     font-size: 26px;
@@ -484,31 +319,6 @@
     line-height: 1.1;
     letter-spacing: -0.6px;
     margin-bottom: var(--clay-space-xs);
-}
-
-.cardDesc {
-    font-size: 14px;
-    line-height: 1.5;
-    opacity: 0.85;
-    max-width: 32ch;
-}
-
-.cardFeatures {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-top: 12px;
-}
-
-.cardFeature {
-    font-size: 11px;
-    padding: 3px 9px;
-    border-radius: var(--clay-radius-pill);
-    background: rgba(255, 250, 240, 0.55);
-    border: 1px solid rgba(255, 250, 240, 0.7);
-    color: var(--clay-ink);
-    font-weight: 500;
-    backdrop-filter: blur(4px);
 }
 
 .cardFoot {
@@ -528,122 +338,12 @@
     transform: translateX(4px);
 }
 
-/* Card variants — saturated single-color surfaces, per Design.md */
-
-.pink   { background: var(--clay-brand-pink);     color: var(--clay-on-primary); }
-.teal   { background: var(--clay-brand-teal);     color: var(--clay-on-dark); }
-.lav    { background: var(--clay-brand-lavender); color: var(--clay-ink); }
-.peach  { background: var(--clay-brand-peach);    color: var(--clay-ink); }
-.ochre  { background: var(--clay-brand-ochre);    color: var(--clay-ink); }
-.cream  {
-    background: var(--clay-surface-card);
-    color: var(--clay-ink);
-    border: 1px solid var(--clay-hairline);
-}
-
-/* "Coming soon" cards stay readable but slightly subdued */
-.cardSoon {
-    cursor: default;
-}
-
-.cardSoon:hover {
-    transform: none;
-}
-
-/* ── Coming soon block ── */
-
-.soonBlock {
-    margin-top: var(--clay-space-section);
-    background: var(--clay-surface-soft);
-    border-radius: var(--clay-radius-xl);
-    padding: var(--clay-space-xxl);
-    display: grid;
-    grid-template-columns: 5fr 7fr;
-    gap: var(--clay-space-xl);
-    align-items: start;
-}
-
-.soonHead {
-    font-family: var(--clay-font-display);
-    font-size: 40px;
-    font-weight: 500;
-    line-height: 1.1;
-    letter-spacing: -1px;
-    color: var(--clay-ink);
-    margin-bottom: var(--clay-space-md);
-}
-
-.soonLede {
-    color: var(--clay-body);
-    font-size: 16px;
-    line-height: 1.55;
-}
-
-.soonGrid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: var(--clay-space-sm);
-}
-
-.soonItem {
-    background: var(--clay-canvas);
-    border: 1px solid var(--clay-hairline);
-    border-radius: var(--clay-radius-md);
-    padding: var(--clay-space-md);
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
-
-.soonItemLabel {
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--clay-ink);
-}
-
-.soonItemDesc {
-    font-size: 13px;
-    color: var(--clay-muted);
-    line-height: 1.4;
-}
-
-/* ── Footer ── */
-
-.footer {
-    margin-top: var(--clay-space-section);
-    padding-top: var(--clay-space-xl);
-    border-top: 1px solid var(--clay-hairline);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    color: var(--clay-muted);
-    font-size: 13px;
-}
-
 /* ── Responsive ── */
 
 @media (max-width: 1024px) {
-    .grid {
-        grid-template-columns: repeat(2, 1fr);
-    }
-
-    /* Headline cards stay 2-up on tablet because they're feature-sized. */
-    .gridTwo {
-        grid-template-columns: 1fr 1fr;
-    }
-
     .hero {
         grid-template-columns: 1fr;
         padding-top: var(--clay-space-sm);
-    }
-
-    .heroArt {
-        max-width: 480px;
-        aspect-ratio: 1 / 1;
-    }
-
-    .soonBlock {
-        grid-template-columns: 1fr;
     }
 }
 
@@ -680,33 +380,16 @@
     }
 
     .heroEyebrowScript {
-        /* "workshop · alpha" was hugging the edge — drop the script size
+        /* The script label was hugging the edge — drop the script size
            a touch and let it sit under the brand on the tightest viewports. */
         font-size: 15px;
-    }
-
-    .grid {
-        grid-template-columns: 1fr;
-        gap: var(--clay-space-md);
-    }
-
-    /* Headline cards collapse to a single column under 640px so each card
-       has the full viewport width — the previous 2-up layout left them
-       feeling clustered against each other. */
-    .gridTwo {
-        grid-template-columns: 1fr;
-        gap: var(--clay-space-md);
-    }
-
-    .soonGrid {
-        grid-template-columns: 1fr;
     }
 
     .sectionHead {
         margin-bottom: var(--clay-space-lg);
     }
 
-    .sectionTitle, .soonHead {
+    .sectionTitle {
         font-size: clamp(26px, 7vw, 32px);
         letter-spacing: -0.5px;
     }
@@ -720,21 +403,8 @@
         font-size: 22px;
     }
 
-    .cardDesc {
-        /* 32ch was too generous on narrow screens — let descriptions wrap
-           naturally inside the card's actual width. */
-        max-width: 100%;
-        font-size: 13px;
-    }
-
     .cardFoot {
         margin-top: var(--clay-space-md);
-    }
-
-    .footer {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: var(--clay-space-xs);
     }
 }
 
@@ -743,4 +413,672 @@
        script and the divider drop out so the brand stays readable. */
     .heroEyebrowDivider,
     .heroEyebrowScript { display: none; }
+}
+
+/* ══ Below the hero, section by section ═══════════════════════════════════
+   The five boards → how saving works (the dark band) → the note → the
+   Fontbook and Sources. Each section sets data-board where it needs a
+   board's colour, and reads --board-color / --board-fg from globals.css. */
+
+.container > section + section {
+    margin-top: var(--clay-space-section);
+}
+
+/* The hero carries its own bottom padding. */
+.container > .hero + section {
+    margin-top: var(--clay-space-xl);
+}
+
+/* ── Five boards ── two wide, three narrow, so the row never reads as a
+   strip of five identical tiles. */
+
+.boards {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: var(--clay-space-lg);
+}
+
+.boardCard {
+    grid-column: span 2;
+    min-height: 320px;
+    background: var(--board-color);
+    color: var(--board-fg);
+}
+
+.boardCard:nth-child(-n + 2) {
+    grid-column: span 3;
+}
+
+.boardCollect {
+    font-size: 15px;
+    line-height: 1.5;
+    max-width: 44ch;
+}
+
+.boardBeyond {
+    margin-top: var(--clay-space-xs);
+    font-size: 13px;
+    line-height: 1.5;
+    opacity: 0.82;
+    max-width: 44ch;
+}
+
+/* Vignettes. Everything inherits the card's foreground so the same drawing
+   works on the light cards and on the dark Motion card. */
+
+.art {
+    height: 88px;
+    margin-bottom: var(--clay-space-xl);
+}
+
+.artColours {
+    display: flex;
+    max-width: 320px;
+    border-radius: var(--clay-radius-md);
+    overflow: hidden;
+}
+
+/* Proportion is the point: one colour doing most of the work. */
+.artColours span:nth-child(1) { flex: 6; background: var(--clay-ink); }
+.artColours span:nth-child(2) { flex: 3; background: var(--clay-canvas); }
+.artColours span:nth-child(3) { flex: 2; background: var(--clay-brand-ochre); }
+.artColours span:nth-child(4) { flex: 1; background: var(--clay-brand-lavender); }
+
+.artType {
+    display: flex;
+    align-items: flex-end;
+    gap: var(--clay-space-md);
+    max-width: 320px;
+}
+
+.artTypeGlyph {
+    font-family: var(--clay-font-display);
+    font-size: 88px;
+    font-weight: 500;
+    line-height: 0.8;
+    letter-spacing: -4px;
+}
+
+.artTypeLines {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-bottom: 4px;
+}
+
+.artTypeLines i {
+    display: block;
+    height: 5px;
+    border-radius: 3px;
+    background: currentColor;
+    opacity: 0.35;
+}
+
+.artTypeLines i:nth-child(1) { height: 11px; width: 72%; opacity: 1; }
+.artTypeLines i:nth-child(2) { width: 100%; }
+.artTypeLines i:nth-child(3) { width: 58%; }
+
+.artLayout {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    grid-template-rows: 1fr 1fr;
+    gap: 6px;
+    max-width: 240px;
+}
+
+.artLayout span {
+    border-radius: 6px;
+    background: rgba(10, 10, 10, 0.16);
+}
+
+.artLayout span:nth-child(1) { grid-column: 1 / 3; grid-row: 1 / 3; background: var(--clay-ink); }
+.artLayout span:nth-child(2) { grid-column: 3 / 5; }
+
+.artMotion {
+    position: relative;
+    max-width: 240px;
+    overflow: hidden;
+}
+
+.artMotion svg {
+    display: block;
+    width: 100%;
+    height: calc(100% - 18px);
+    overflow: visible;
+}
+
+.artMotion path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+    opacity: 0.7;
+}
+
+/* A full-width track carrying one dot, so the travel can be a transform. */
+.artMotionDot {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: 12px;
+    animation: home-ease-travel 2.6s cubic-bezier(0.65, 0, 0.35, 1) infinite alternate;
+}
+
+.artMotionDot::after {
+    content: '';
+    display: block;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--clay-brand-peach);
+}
+
+@keyframes home-ease-travel {
+    from { transform: translateX(0); }
+    to   { transform: translateX(calc(100% - 12px)); }
+}
+
+.artComponents {
+    display: flex;
+    align-items: center;
+    gap: var(--clay-space-xs);
+}
+
+.artComponents span {
+    display: inline-flex;
+    align-items: center;
+    height: 36px;
+    padding: 0 14px;
+    border-radius: var(--clay-radius-md);
+    background: var(--clay-ink);
+    color: var(--clay-on-primary);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.artComponents span:nth-child(2) {
+    transform: translateY(-3px);
+    box-shadow: 0 5px 0 rgba(10, 10, 10, 0.22);
+}
+
+.artComponents span:nth-child(3) {
+    background: transparent;
+    color: rgba(10, 10, 10, 0.55);
+    box-shadow: inset 0 0 0 1px rgba(10, 10, 10, 0.4);
+}
+
+/* ── The note ── */
+
+.noteSection {
+    display: grid;
+    grid-template-columns: 5fr 7fr;
+    gap: var(--clay-space-xxl);
+    align-items: center;
+}
+
+.noteLede {
+    margin-top: var(--clay-space-md);
+    color: var(--clay-body);
+    font-size: 17px;
+    line-height: 1.55;
+    max-width: 46ch;
+}
+
+.questions {
+    list-style: none;
+    margin: var(--clay-space-lg) 0 0;
+    padding: 0;
+    border-bottom: 1px solid var(--clay-hairline);
+}
+
+.questions li {
+    padding: 14px 0;
+    border-top: 1px solid var(--clay-hairline);
+    font-size: 18px;
+    font-weight: 500;
+    line-height: 1.3;
+    letter-spacing: -0.2px;
+    color: var(--clay-ink);
+}
+
+.noteRule {
+    margin-top: var(--clay-space-md);
+    color: var(--clay-muted);
+    font-size: 15px;
+    line-height: 1.55;
+    max-width: 46ch;
+}
+
+/* A reference as the library keeps it: the picture on one side, your
+   reasons on the other, numbered so each reason points at something. */
+.specimen {
+    margin: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: var(--clay-surface-card);
+    border: 1px solid var(--clay-hairline);
+    border-radius: var(--clay-radius-xl);
+    overflow: hidden;
+}
+
+.specimenPoster {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 400px;
+    padding: var(--clay-space-lg);
+    background: var(--clay-brand-teal);
+    color: var(--clay-canvas);
+}
+
+.specimenKicker,
+.specimenFoot {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+}
+
+.specimenFoot {
+    color: var(--clay-brand-peach);
+}
+
+.specimenHead {
+    font-family: var(--clay-font-display);
+    font-size: clamp(48px, 6vw, 76px);
+    font-weight: 500;
+    line-height: 0.92;
+    letter-spacing: -3px;
+}
+
+.pin,
+.pinInline {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    flex: none;
+    border-radius: 50%;
+    background: var(--clay-canvas);
+    color: var(--clay-ink);
+    box-shadow: 0 0 0 2px var(--clay-brand-pink);
+    font-size: 12px;
+    font-style: normal;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.pin {
+    position: absolute;
+}
+
+.pinInline {
+    margin-right: 10px;
+}
+
+.specimenNote {
+    display: flex;
+    flex-direction: column;
+    padding: var(--clay-space-lg);
+}
+
+.specimenBoard {
+    align-self: flex-start;
+    padding: 4px 10px;
+    border-radius: var(--clay-radius-pill);
+    background: var(--board-color);
+    color: var(--board-fg);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.specimenNote dl {
+    margin: var(--clay-space-lg) 0 0;
+}
+
+.specimenNote dt {
+    display: flex;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--clay-muted);
+}
+
+.specimenNote dd {
+    margin: 6px 0 var(--clay-space-lg) 32px;
+    font-family: var(--clay-font-script);
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 1.1;
+    color: var(--clay-ink);
+}
+
+.specimenSource {
+    margin-top: auto;
+    padding-top: var(--clay-space-sm);
+    border-top: 1px solid var(--clay-hairline);
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--clay-muted);
+}
+
+/* ── Saving ── the one dark band on the page. */
+
+.band {
+    padding: var(--clay-space-xxl);
+    border-radius: var(--clay-radius-xl);
+    background: var(--clay-brand-teal);
+    color: var(--clay-on-dark);
+}
+
+.bandHead {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--clay-space-xl);
+    flex-wrap: wrap;
+    margin-bottom: var(--clay-space-xxl);
+}
+
+.bandTitle {
+    font-family: var(--clay-font-display);
+    font-size: 40px;
+    font-weight: 500;
+    line-height: 1.1;
+    letter-spacing: -1px;
+    max-width: 18ch;
+}
+
+.bandAccent {
+    display: inline-block;
+    font-family: var(--clay-font-script);
+    font-size: 1.25em;
+    font-weight: 600;
+    line-height: 0.9;
+    letter-spacing: 0;
+    color: var(--clay-brand-peach);
+    transform: rotate(-2deg);
+}
+
+.bandLede {
+    max-width: 440px;
+    font-size: 16px;
+    line-height: 1.55;
+    color: rgba(255, 255, 255, 0.82);
+}
+
+.steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: var(--clay-space-lg);
+}
+
+.step {
+    padding-top: var(--clay-space-sm);
+    border-top: 1px solid rgba(255, 255, 255, 0.24);
+}
+
+.stepNum {
+    display: block;
+    font-family: var(--clay-font-script);
+    font-size: 34px;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--clay-brand-peach);
+}
+
+.stepName {
+    margin: var(--clay-space-xs) 0 6px;
+    font-family: var(--clay-font-display);
+    font-size: 20px;
+    font-weight: 500;
+    letter-spacing: -0.3px;
+}
+
+.stepText {
+    font-size: 14px;
+    line-height: 1.5;
+    color: rgba(255, 255, 255, 0.8);
+    max-width: 30ch;
+}
+
+.bandFoot {
+    display: flex;
+    align-items: center;
+    gap: var(--clay-space-md);
+    flex-wrap: wrap;
+    margin-top: var(--clay-space-xxl);
+}
+
+.btnOnDark {
+    display: inline-flex;
+    align-items: center;
+    height: 44px;
+    padding: 0 20px;
+    border-radius: var(--clay-radius-md);
+    background: var(--clay-canvas);
+    color: var(--clay-ink);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background 120ms ease;
+}
+
+.btnOnDark:hover {
+    background: #ffffff;
+}
+
+/* The shared ink focus ring disappears on teal. */
+.band .btnOnDark:focus-visible {
+    outline-color: var(--clay-canvas);
+}
+
+.bandNote {
+    font-size: 13px;
+    line-height: 1.45;
+    color: rgba(255, 255, 255, 0.72);
+}
+
+/* ── Two more shelves ── Fontbook takes the wider side: it holds things,
+   Sources only points at them. */
+
+.shelves {
+    display: grid;
+    grid-template-columns: 7fr 5fr;
+    gap: var(--clay-space-lg);
+}
+
+.shelf {
+    min-height: 340px;
+    color: var(--clay-ink);
+}
+
+.shelfFonts {
+    background: var(--clay-brand-lavender);
+}
+
+.shelfSources {
+    background: var(--clay-surface-card);
+    border: 1px solid var(--clay-hairline);
+}
+
+.shelfText {
+    font-size: 15px;
+    line-height: 1.5;
+    max-width: 46ch;
+}
+
+/* One pair of letters in four voices: what the Fontbook is for. */
+.faces {
+    display: flex;
+    align-items: baseline;
+    gap: var(--clay-space-lg);
+    margin-bottom: var(--clay-space-xl);
+    font-size: 84px;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+.faceSans   { font-family: var(--clay-font-display); font-weight: 500; letter-spacing: -3px; }
+.faceSerif  { font-family: Georgia, 'Times New Roman', serif; font-style: italic; }
+.faceMono   { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.82em; letter-spacing: -4px; }
+.faceScript { font-family: var(--clay-font-script); font-weight: 700; font-size: 1.15em; }
+
+.sourceSample {
+    list-style: none;
+    margin: 0 0 var(--clay-space-xl);
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.sourceSample li {
+    padding: 6px 12px;
+    border: 1px solid var(--clay-hairline);
+    border-radius: var(--clay-radius-pill);
+    background: var(--clay-canvas);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--clay-body);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .artMotionDot { animation: none; }
+    .card, .cardArrow { transition: none; }
+}
+
+@media (max-width: 1024px) {
+    .boards {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .boardCard,
+    .boardCard:nth-child(-n + 2) {
+        grid-column: auto;
+        min-height: 280px;
+    }
+
+    .boardCard:last-child {
+        grid-column: 1 / -1;
+    }
+
+    .noteSection {
+        grid-template-columns: 1fr;
+        gap: var(--clay-space-xl);
+    }
+
+    /* Four across is too tight here; the steps become a numbered list. */
+    .steps {
+        grid-template-columns: 1fr;
+        gap: 0;
+    }
+
+    .step {
+        display: grid;
+        grid-template-columns: 40px 110px 1fr;
+        align-items: baseline;
+        gap: var(--clay-space-sm);
+        padding: var(--clay-space-md) 0;
+    }
+
+    .stepName {
+        margin: 0;
+    }
+
+    .stepText {
+        max-width: none;
+    }
+
+    .shelves {
+        grid-template-columns: 1fr;
+    }
+
+    .shelf {
+        min-height: 0;
+    }
+}
+
+@media (max-width: 640px) {
+    .container > section + section {
+        margin-top: 64px;
+    }
+
+    .container > .hero + section {
+        margin-top: var(--clay-space-md);
+    }
+
+    .boards {
+        grid-template-columns: 1fr;
+        gap: var(--clay-space-md);
+    }
+
+    .boardCard,
+    .boardCard:nth-child(-n + 2),
+    .boardCard:last-child {
+        grid-column: auto;
+        min-height: 0;
+    }
+
+    .art {
+        height: 72px;
+        margin-bottom: var(--clay-space-lg);
+    }
+
+    .artTypeGlyph {
+        font-size: 72px;
+    }
+
+    .specimen {
+        grid-template-columns: 1fr;
+    }
+
+    .specimenPoster {
+        min-height: 300px;
+    }
+
+    .band {
+        padding: var(--clay-space-lg);
+    }
+
+    .bandHead {
+        margin-bottom: var(--clay-space-lg);
+    }
+
+    .bandTitle {
+        font-size: clamp(26px, 7vw, 32px);
+        letter-spacing: -0.5px;
+    }
+
+    .step {
+        grid-template-columns: 32px 1fr;
+        row-gap: 4px;
+    }
+
+    .stepText {
+        grid-column: 2;
+    }
+
+    .bandFoot {
+        margin-top: var(--clay-space-lg);
+    }
+
+    .bandFoot .btnOnDark {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .faces {
+        gap: var(--clay-space-md);
+        margin-bottom: var(--clay-space-lg);
+        font-size: 56px;
+    }
 }

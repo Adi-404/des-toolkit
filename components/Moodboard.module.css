@@ -300,34 +300,7 @@
 .addStatusErr { color: var(--clay-error); }
 .addStatusOk { color: var(--clay-success); }
 
-/* ── Tag bar ── */
-
-.tagBar {
-    display: flex;
-    align-items: center;
-    gap: var(--clay-space-xs);
-    flex-wrap: wrap;
-    margin-bottom: var(--clay-space-lg);
-    min-height: 32px;
-}
-
-.tagPill {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    padding: 6px 14px 6px 12px;
-    background: var(--clay-canvas);
-    border: 1px solid var(--clay-hairline);
-    border-radius: var(--clay-radius-pill);
-    font-family: var(--clay-font-body);
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--clay-ink);
-    cursor: pointer;
-    transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
-    user-select: none;
-}
-
+/* Tag dot used by the add bar's tag pills. The tag bar itself lives in TagBar. */
 .tagPillDot {
     width: 9px;
     height: 9px;
@@ -335,163 +308,6 @@
     background: var(--tag-color);
     flex-shrink: 0;
 }
-
-.tagPillCount {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 11px;
-    color: var(--clay-muted);
-}
-
-.tagPill:hover { border-color: var(--clay-ink); }
-
-.tagPillActive {
-    background: var(--tag-color);
-    border-color: var(--tag-color);
-    color: var(--tag-fg);
-}
-
-.tagPillActive:hover { border-color: var(--tag-color); }
-
-.tagPillActive .tagPillDot {
-    background: var(--tag-fg);
-    opacity: 0.95;
-}
-
-.tagPillActive .tagPillCount {
-    color: var(--tag-fg);
-    opacity: 0.78;
-}
-
-.tagBarSep {
-    width: 1px;
-    height: 20px;
-    background: var(--clay-hairline);
-    margin: 0 4px;
-}
-
-.tagAdd {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 6px 12px;
-    background: transparent;
-    color: var(--clay-muted);
-    font-family: var(--clay-font-body);
-    font-size: 13px;
-    font-weight: 500;
-    border: 1px dashed var(--clay-muted-soft);
-    border-radius: var(--clay-radius-pill);
-    cursor: pointer;
-    transition: color 120ms ease, border-color 120ms ease;
-}
-
-.tagAdd:hover { color: var(--clay-ink); border-color: var(--clay-ink); }
-
-.tagClear {
-    background: transparent;
-    border: none;
-    color: var(--clay-muted);
-    font-size: 12px;
-    cursor: pointer;
-    padding: 6px 8px;
-}
-
-.tagClear:hover { color: var(--clay-ink); }
-
-/* ── Tag creator popover ── */
-
-.popover {
-    position: absolute;
-    z-index: 30;
-    background: var(--clay-canvas);
-    border: 1px solid var(--clay-hairline);
-    border-radius: var(--clay-radius-lg);
-    padding: var(--clay-space-md);
-    box-shadow: 0 12px 40px rgba(10, 10, 10, 0.10);
-    min-width: 260px;
-    display: flex;
-    flex-direction: column;
-    gap: var(--clay-space-sm);
-}
-
-.popoverLabel {
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 1.2px;
-    text-transform: uppercase;
-    color: var(--clay-muted);
-}
-
-.popoverInput {
-    width: 100%;
-    height: 36px;
-    padding: 0 12px;
-    background: var(--clay-canvas);
-    color: var(--clay-ink);
-    border: 1px solid var(--clay-hairline);
-    border-radius: var(--clay-radius-md);
-    font-size: 14px;
-    outline: none;
-}
-
-.popoverInput:focus { border-color: var(--clay-ink); }
-
-.colorRow {
-    display: grid;
-    grid-template-columns: repeat(8, 1fr);
-    gap: 6px;
-}
-
-.colorSwatch {
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    border: 2px solid transparent;
-    background: var(--swatch);
-    cursor: pointer;
-    padding: 0;
-    transition: transform 120ms ease;
-}
-
-.colorSwatchActive {
-    border-color: var(--clay-ink);
-    transform: scale(1.1);
-}
-
-.popoverActions {
-    display: flex;
-    gap: 6px;
-    justify-content: flex-end;
-    margin-top: 4px;
-}
-
-.smallBtn {
-    padding: 6px 12px;
-    background: transparent;
-    border: 1px solid var(--clay-hairline);
-    border-radius: var(--clay-radius-sm);
-    color: var(--clay-ink);
-    font-family: var(--clay-font-body);
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-}
-
-.smallBtn:hover { border-color: var(--clay-ink); }
-
-.smallBtnPrimary {
-    background: var(--clay-primary);
-    border-color: var(--clay-primary);
-    color: var(--clay-on-primary);
-}
-
-.smallBtnPrimary:hover { background: var(--clay-primary-active); border-color: var(--clay-primary-active); }
-
-.smallBtnDanger {
-    color: var(--clay-error);
-}
-
-.smallBtnDanger:hover { border-color: var(--clay-error); }
 
 /* ── Bento grid ── */
 
@@ -556,7 +372,31 @@
     .densityWrap { align-items: flex-start; }
 }
 
+.tileOpen {
+    container-type: inline-size;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    background: none;
+    border: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    position: relative;
+}
+
+/* Inset ring: the tile clips its overflow, so an outset outline would vanish. */
+.tileOpen:focus-visible {
+    outline: 2px solid var(--clay-ink);
+    outline-offset: -2px;
+    border-radius: var(--clay-radius-lg);
+}
+
 .tileImage {
+    display: block;
     flex: 1;
     min-height: 0;
     background-color: var(--clay-surface-card);
@@ -572,13 +412,82 @@
     text-align: center;
     padding: var(--clay-space-md);
     font-family: var(--clay-font-display);
-    font-size: 22px;
+    /* Sized from the tile, so a hostname fits a narrow tile on one line. */
+    font-size: clamp(13px, 10cqi, 22px);
     font-weight: 500;
     letter-spacing: -0.4px;
-    color: var(--clay-on-primary);
-    word-break: break-word;
-    background: var(--fallback-bg);
+    color: var(--clay-body-strong);
+    overflow-wrap: anywhere;
+    background: var(--board-soft);
 }
+
+/* The person's own note, laid over the picture like a margin annotation.
+   Hidden until the tile is hovered or focused so the grid stays visual. */
+.tileNote {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    top: 8px;
+    padding: 6px 10px 7px;
+    background: rgba(255, 250, 240, 0.96);
+    border-radius: var(--clay-radius-md);
+    box-shadow: 0 6px 18px rgba(10, 10, 10, 0.14);
+    font-family: var(--clay-font-script);
+    font-size: 17px;
+    line-height: 1.15;
+    color: var(--clay-ink);
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    opacity: 0;
+    transform: translateY(-4px) rotate(-0.6deg);
+    transition: opacity 160ms ease, transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+    pointer-events: none;
+}
+
+.tile:hover .tileNote,
+.tileOpen:focus-visible .tileNote {
+    opacity: 1;
+    transform: translateY(0) rotate(-0.6deg);
+}
+
+/* No hover on touch screens: keep a one-line note in view instead. */
+@media (hover: none) {
+    .tileNote {
+        opacity: 1;
+        transform: rotate(-0.6deg);
+        -webkit-line-clamp: 1;
+        font-size: 15px;
+    }
+}
+
+/* Prompt on a reference that has no note yet. Quiet until the tile is
+   hovered, so a library saved before notes existed isn't covered in nags. */
+.tileWhy {
+    position: absolute;
+    left: 8px;
+    top: 8px;
+    z-index: 3;
+    padding: 3px 10px 5px;
+    background: rgba(255, 250, 240, 0.96);
+    border: 1px dashed var(--clay-muted);
+    border-radius: var(--clay-radius-pill);
+    font-family: var(--clay-font-script);
+    font-size: 16px;
+    line-height: 1;
+    color: var(--clay-body-strong);
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 160ms ease, border-color 120ms ease;
+}
+
+.tile:hover .tileWhy,
+.tileWhy:focus-visible {
+    opacity: 1;
+}
+
+.tileWhy:hover { border-color: var(--clay-ink); border-style: solid; }
 
 .tileBody {
     padding: var(--clay-space-sm) var(--clay-space-md);
@@ -587,6 +496,22 @@
     display: flex;
     flex-direction: column;
     gap: 4px;
+    min-width: 0;
+}
+
+.tileMeta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.tileBoardDot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--board-color);
+    flex-shrink: 0;
 }
 
 .tileTitle {
@@ -601,8 +526,8 @@
 }
 
 .tileSite {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 10px;
+    min-width: 0;
+    font-size: 11px;
     color: var(--clay-muted);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -613,8 +538,9 @@
     display: flex;
     align-items: center;
     gap: 4px;
-    margin-top: 4px;
-    flex-wrap: wrap;
+    margin-top: 2px;
+    flex-wrap: nowrap;
+    overflow: hidden;
 }
 
 .tileTagDot {
@@ -638,23 +564,50 @@
     line-height: 1.5;
 }
 
-/* Pre-tag selector row inside the add-link form */
-.addBarTagRow {
+/* Rows under the link field: board, the one-line reason, tags. Each has a
+   fixed-width label so the three controls line up. */
+.addRow {
     flex-basis: 100%;
     display: flex;
     align-items: center;
-    gap: 6px;
-    flex-wrap: wrap;
-    padding-top: var(--clay-space-sm);
-    border-top: 1px solid var(--clay-hairline-soft);
+    gap: var(--clay-space-sm);
+    min-width: 0;
 }
 
-.addBarTagLabel {
+.addRowLabel {
+    flex: 0 0 44px;
     font-size: 12px;
-    color: var(--clay-muted);
-    font-weight: 500;
-    flex-shrink: 0;
+    font-weight: 600;
+    color: var(--clay-body);
 }
+
+.addRowPills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+/* The reason is written in the script face, the same hand as the note on
+   the reference sheet and on the tiles. */
+.noteInput {
+    flex: 1;
+    min-width: 0;
+    height: 40px;
+    padding: 0 14px 2px;
+    background: var(--clay-canvas);
+    color: var(--clay-ink);
+    border: 1px solid var(--clay-hairline);
+    border-radius: var(--clay-radius-md);
+    font-family: var(--clay-font-script);
+    font-size: 20px;
+    line-height: 1;
+    outline: none;
+    caret-color: var(--clay-brand-pink);
+    transition: border-color 120ms ease;
+}
+
+.noteInput::placeholder { color: var(--clay-muted); opacity: 0.8; }
+.noteInput:focus { border-color: var(--clay-ink); }
 
 .addBarTagPill {
     display: inline-flex;
@@ -700,9 +653,11 @@
     z-index: 3;
 }
 
-.tile:hover .tileActions { opacity: 1; }
+.tile:hover .tileActions,
+.tileActions:focus-within { opacity: 1; }
 
 .iconBtn {
+    text-decoration: none;
     width: 28px;
     height: 28px;
     background: var(--clay-canvas);
@@ -726,61 +681,13 @@
     color: var(--clay-error);
 }
 
-/* ── Tag picker popover (per-card) ── */
+/* ── Tag picker (per-card) ── position only; the menu itself is TagPicker. */
 
 .tagPicker {
     position: absolute;
     top: 44px;
     right: var(--clay-space-xs);
     z-index: 5;
-    background: var(--clay-canvas);
-    border: 1px solid var(--clay-hairline);
-    border-radius: var(--clay-radius-md);
-    padding: 8px;
-    min-width: 200px;
-    max-height: 240px;
-    overflow-y: auto;
-    box-shadow: 0 12px 40px rgba(10, 10, 10, 0.10);
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-}
-
-.tagPickerEmpty {
-    padding: 8px 10px;
-    font-size: 12px;
-    color: var(--clay-muted);
-    text-align: center;
-}
-
-.tagPickerOption {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 6px 8px;
-    background: transparent;
-    border: none;
-    border-radius: 6px;
-    cursor: pointer;
-    text-align: left;
-    font-family: var(--clay-font-body);
-    font-size: 13px;
-    color: var(--clay-ink);
-}
-
-.tagPickerOption:hover {
-    background: var(--clay-surface-card);
-}
-
-.tagPickerCheck {
-    margin-left: auto;
-    color: var(--clay-ink);
-    font-size: 12px;
-    opacity: 0;
-}
-
-.tagPickerOptionActive .tagPickerCheck {
-    opacity: 1;
 }
 
 /* ── Empty state ── */
@@ -811,15 +718,234 @@
     line-height: 1.55;
 }
 
-/* ── Tag color tokens (CSS-variable driven) ── */
-/* :global() because CSS Modules requires every selector to contain a local
-   class — these data-attributes are read by descendant rules above. */
+/* ── Board rail ── */
 
-:global([data-tag-color="pink"])     { --tag-color: var(--clay-brand-pink);     --tag-fg: var(--clay-on-primary); }
-:global([data-tag-color="teal"])     { --tag-color: var(--clay-brand-teal);     --tag-fg: var(--clay-on-dark); }
-:global([data-tag-color="lavender"]) { --tag-color: var(--clay-brand-lavender); --tag-fg: var(--clay-ink); }
-:global([data-tag-color="peach"])    { --tag-color: var(--clay-brand-peach);    --tag-fg: var(--clay-ink); }
-:global([data-tag-color="ochre"])    { --tag-color: var(--clay-brand-ochre);    --tag-fg: var(--clay-ink); }
-:global([data-tag-color="mint"])     { --tag-color: var(--clay-brand-mint);     --tag-fg: var(--clay-ink); }
-:global([data-tag-color="coral"])    { --tag-color: var(--clay-brand-coral);    --tag-fg: var(--clay-on-primary); }
-:global([data-tag-color="slate"])    { --tag-color: #6a7a6e;                    --tag-fg: var(--clay-on-primary); }
+.boardRail {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--clay-space-xs);
+    margin-bottom: var(--clay-space-md);
+}
+
+.boardTab {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    height: 44px;
+    padding: 0 16px 0 14px;
+    background: var(--clay-canvas);
+    color: var(--clay-ink);
+    border: 1px solid var(--clay-hairline);
+    border-radius: var(--clay-radius-md);
+    font-family: var(--clay-font-body);
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.1px;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 140ms ease, border-color 120ms ease, color 120ms ease, transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.boardTab:hover { border-color: var(--clay-ink); transform: translateY(-1px); }
+
+.boardTabDot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--board-color);
+    flex-shrink: 0;
+}
+
+.boardTabCount {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--clay-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.boardTabActive {
+    background: var(--board-color);
+    border-color: var(--board-color);
+    color: var(--board-fg);
+}
+
+.boardTabActive:hover { border-color: var(--board-color); }
+.boardTabActive .boardTabDot { background: var(--board-fg); }
+.boardTabActive .boardTabCount { color: var(--board-fg); opacity: 0.8; }
+
+/* "All" has no board colour of its own; it goes ink when chosen. */
+.boardTabAll.boardTabActive {
+    background: var(--clay-ink);
+    border-color: var(--clay-ink);
+    color: var(--clay-on-primary);
+}
+
+.boardTabAll.boardTabActive .boardTabCount { color: var(--clay-on-primary); }
+
+/* What belongs on the board in view. */
+.boardIntro {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-width: 72ch;
+    margin-bottom: var(--clay-space-md);
+    padding-left: var(--clay-space-md);
+    position: relative;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--clay-body);
+}
+
+.boardIntro::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 7px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--board-color);
+}
+
+.boardIntroText { color: var(--clay-body-strong); }
+.boardIntroBeyond { color: var(--clay-muted); }
+.boardIntroNudge { color: var(--clay-body); margin-top: 4px; }
+
+.inlineLink {
+    color: var(--clay-ink);
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: var(--clay-muted-soft);
+    text-underline-offset: 3px;
+}
+
+.inlineLink:hover { text-decoration-color: var(--clay-ink); }
+
+/* ── First-run empty state: the five boards ── */
+
+.emptyStart {
+    align-items: flex-start;
+    text-align: left;
+    gap: var(--clay-space-md);
+}
+
+.emptyStart .emptyText { max-width: 62ch; }
+
+.startList {
+    list-style: none;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+.startRow {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    gap: var(--clay-space-md);
+    align-items: baseline;
+    padding: 12px 0;
+    border-top: 1px solid var(--clay-hairline);
+}
+
+.startBoard {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0;
+    background: none;
+    border: none;
+    font-family: var(--clay-font-display);
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.2px;
+    color: var(--clay-ink);
+    text-align: left;
+    cursor: pointer;
+}
+
+.startBoard:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+.startDot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--board-color);
+    flex-shrink: 0;
+}
+
+.startCollect {
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--clay-body);
+}
+
+/* ── Starter searches on an empty board ── */
+
+.searches {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    max-width: 640px;
+    margin: var(--clay-space-xs) 0;
+}
+
+.searchesLabel {
+    flex-basis: 100%;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--clay-muted);
+}
+
+.searchChip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 32px;
+    padding: 0 12px;
+    background: var(--clay-canvas);
+    border: 1px solid var(--clay-hairline);
+    border-radius: var(--clay-radius-pill);
+    color: var(--clay-ink);
+    font-size: 13px;
+    font-weight: 500;
+    text-decoration: none;
+    transition: border-color 120ms ease, background 120ms ease;
+}
+
+.searchChip:hover {
+    border-color: var(--board-color);
+    background: var(--board-soft);
+}
+
+@media (max-width: 768px) {
+    .startRow { grid-template-columns: 1fr; gap: 2px; }
+    .boardRail {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        margin-inline: calc(-1 * var(--clay-space-md));
+        padding-inline: var(--clay-space-md);
+        scrollbar-width: none;
+    }
+    .boardRail::-webkit-scrollbar { display: none; }
+    .addRow { align-items: flex-start; flex-direction: column; gap: 6px; }
+    .addRowLabel { flex: none; }
+    .noteInput { width: 100%; flex: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .boardTab, .tileNote { transition: none; }
+}
+
+/* Tag + board colour tokens live in app/globals.css. */
+
+/* Phones: every tile is one cell, and its caption carries the board and tags
+   as well as the title. Rows grow to fit the caption, and the picture keeps a
+   fixed shape so it is never squeezed to a sliver. Placed last so it wins
+   over the base tile rules above. */
+@media (max-width: 640px) {
+    .bento { grid-auto-rows: auto; }
+    .tileOpen { flex: none; }
+    .tileImage, .tileFallback { flex: none; aspect-ratio: 4 / 3; }
+}

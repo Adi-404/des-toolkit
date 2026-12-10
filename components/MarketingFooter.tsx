@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import ShortcutScribble from './ShortcutScribble';
+import { BRAND, METHOD_CREDIT } from '@/lib/brand';
 import styles from './MarketingFooter.module.css';
 
 /**
@@ -16,8 +17,8 @@ import styles from './MarketingFooter.module.css';
  * a link to the maintainer's LinkedIn profile.
  */
 
-const GITHUB_PROFILE = 'https://github.com/Adi-404';
-const LINKEDIN_URL   = 'https://www.linkedin.com/in/adityanmahapatra/';
+const GITHUB_PROFILE = BRAND.authorUrl;
+const LINKEDIN_URL   = BRAND.linkedInUrl;
 
 export default function MarketingFooter() {
     return (
@@ -26,11 +27,11 @@ export default function MarketingFooter() {
                 <div className={styles.brandCol}>
                     <div className={styles.brand}>
                         des<span className={styles.brandSlash}>/</span>toolkit
-                        <span className={styles.brandStamp}>alpha</span>
+                        <span className={styles.brandStamp}>{BRAND.stage}</span>
                     </div>
                     <p className={styles.tagline}>
-                        A warm workshop for the <span className={styles.taglineScript}>moments between</span> the big tools.
-                        Moodboards, type, dev utilities — all in one place, all yours.
+                        One place for all your design links,{' '}
+                        <span className={styles.taglineScript}>sorted</span> into five boards.
                     </p>
                     <ShortcutScribble variant="footer">
                         <span>shortcuts —</span>
@@ -38,12 +39,12 @@ export default function MarketingFooter() {
                 </div>
 
                 <div className={styles.col}>
-                    <h4 className={styles.colTitle}>Product</h4>
+                    <h4 className={styles.colTitle}>The library</h4>
                     <ul className={styles.colList}>
-                        <li><Link href="/moodboard"      className={styles.colLink}>Moodboard</Link></li>
-                        <li><Link href="/fonts"          className={styles.colLink}>Fonts</Link></li>
-                        <li><Link href="/color/contrast" className={styles.colLink}>Tools</Link></li>
-                        <li><Link href="/settings"       className={styles.colLink}>Settings</Link></li>
+                        <li><Link href="/library"  className={styles.colLink}>Library</Link></li>
+                        <li><Link href="/fonts"    className={styles.colLink}>Fontbook</Link></li>
+                        <li><Link href="/sources"  className={styles.colLink}>Sources</Link></li>
+                        <li><Link href="/settings" className={styles.colLink}>Settings</Link></li>
                     </ul>
                 </div>
 
@@ -64,11 +65,11 @@ export default function MarketingFooter() {
 
             <div className={styles.fineprint}>
                 <span className={styles.copyright}>
-                    © {new Date().getFullYear()} des/toolkit ·
+                    © {new Date().getFullYear()} {BRAND.name} ·
                     <span className={styles.copyrightScript}>made with warm hands</span>
                 </span>
                 <span className={styles.fineprintRight}>
-                    open source · MIT
+                    Boards after <cite>{METHOD_CREDIT.title}</cite> by {METHOD_CREDIT.author} · open source · MIT
                 </span>
             </div>
         </footer>

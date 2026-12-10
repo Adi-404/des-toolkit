@@ -361,3 +361,37 @@ body {
     var(--clay-brand-peach) 100%
   );
 }
+
+/* ── Tag + board colour tokens ───────────────────────────────────────────
+   Set on any element with data-tag-color / data-board; descendants read
+   --tag-color / --board-color. Global because the library, the reference
+   sheet, the fontbook and the home page all share them. */
+[data-tag-color="pink"]     { --tag-color: var(--clay-brand-pink);     --tag-fg: var(--clay-on-primary); }
+[data-tag-color="teal"]     { --tag-color: var(--clay-brand-teal);     --tag-fg: var(--clay-on-dark); }
+[data-tag-color="lavender"] { --tag-color: var(--clay-brand-lavender); --tag-fg: var(--clay-ink); }
+[data-tag-color="peach"]    { --tag-color: var(--clay-brand-peach);    --tag-fg: var(--clay-ink); }
+[data-tag-color="ochre"]    { --tag-color: var(--clay-brand-ochre);    --tag-fg: var(--clay-ink); }
+[data-tag-color="mint"]     { --tag-color: var(--clay-brand-mint);     --tag-fg: var(--clay-ink); }
+[data-tag-color="coral"]    { --tag-color: var(--clay-brand-coral);    --tag-fg: var(--clay-on-primary); }
+[data-tag-color="slate"]    { --tag-color: #6a7a6e;                    --tag-fg: var(--clay-on-primary); }
+
+/* The five boards. Ink on pink (not white) keeps small labels above 4.5:1.
+   --board-soft is the same hue washed into the canvas, for quiet fills. */
+[data-board] {
+    --board-color: var(--clay-surface-strong);
+    --board-fg: var(--clay-ink);
+    --board-soft: color-mix(in srgb, var(--board-color) 16%, var(--clay-canvas));
+}
+[data-board="colours"]    { --board-color: var(--clay-brand-pink); }
+[data-board="typography"] { --board-color: var(--clay-brand-lavender); }
+[data-board="layout"]     { --board-color: var(--clay-brand-peach); }
+[data-board="motion"]     { --board-color: var(--clay-brand-teal); --board-fg: var(--clay-on-dark); }
+[data-board="components"] { --board-color: var(--clay-brand-ochre); }
+
+/* Keyboard focus on Clay surfaces: an ink ring with a canvas gap, so it
+   reads on cream, on the saturated cards and on images alike. */
+.clay-focus:focus-visible,
+[data-clay-focus] :is(a, button, input, textarea, select):focus-visible {
+    outline: 2px solid var(--clay-ink);
+    outline-offset: 2px;
+}

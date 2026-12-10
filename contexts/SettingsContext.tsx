@@ -51,20 +51,18 @@ interface SettingsCtx {
 const Ctx = createContext<SettingsCtx | null>(null);
 
 export const ALL_TOOLS: Omit<ToolConfig, 'enabled'>[] = [
-    { label: 'Moodboard', href: '/moodboard',        icon: '✿'  },
-    { label: 'Fonts',     href: '/fonts',             icon: 'Aa' },
-    { label: 'Clipboard', href: '/clipboard',          icon: '⧉'  },
-    { label: 'Diff',      href: '/diff',               icon: '⇄'  },
-    { label: 'JSON',      href: '/json-formatter',     icon: '{}' },
-    { label: 'Contrast',  href: '/color/contrast',     icon: '◐'  },
-    { label: 'Bezier',    href: '/css/bezier',         icon: '∿'  },
-    { label: 'Download',  href: '/download',           icon: '↓'  },
-    { label: 'JWT',       href: '/jwt-decoder',        icon: '⚿'  },
-    { label: 'Markdown',  href: '/markdown-preview',   icon: '¶'  },
-    { label: 'CSV',       href: '/csv-viewer',         icon: '▦'  },
-    { label: 'Notepad',   href: '/notes-pad',          icon: '≡'  },
-    { label: 'Pomodoro',  href: '/pomodoro',           icon: '◔'  },
+    { label: 'Library',    href: '/library',                  icon: '✿'  },
+    { label: 'Colours',    href: '/library?board=colours',    icon: '◐'  },
+    { label: 'Type',       href: '/library?board=typography', icon: 'T'  },
+    { label: 'Layout',     href: '/library?board=layout',     icon: '▦'  },
+    { label: 'Motion',     href: '/library?board=motion',     icon: '∿'  },
+    { label: 'Components', href: '/library?board=components', icon: '◰'  },
+    { label: 'Fontbook',   href: '/fonts',                    icon: 'Aa' },
+    { label: 'Sources',    href: '/sources',                  icon: '↗'  },
 ];
+
+/** Routes that moved. Saved wheel layouts keep their place and enabled state. */
+const LEGACY_HREFS: Record<string, string> = { '/moodboard': '/library' };
 
 const KEY = 'des-toolkit-settings';
 const DB_KEY = 'app_settings';
@@ -109,14 +107,16 @@ function parse(raw: string): AppSettings {
     try {
         const saved = JSON.parse(raw) as Partial<AppSettings>;
         const d = defaults();
-        const savedHrefs = new Set((saved.tools ?? []).map(t => t.href));
+        const savedHrefs = new Set((saved.tools ?? []).map(t => LEGACY_HREFS[t.href] ?? t.href));
         const newTools = d.tools.filter(t => !savedHrefs.has(t.href));
         return {
             contextMenuEnabled: saved.contextMenuEnabled ?? d.contextMenuEnabled,
             tools: [
                 ...(saved.tools ?? d.tools)
                     .map(t => {
-                        const meta = ALL_TOOLS.find(a => a.href === t.href);
+                        // Settings saved before the rebrand point at /moodboard.
+                        const href = LEGACY_HREFS[t.href] ?? t.href;
+                        const meta = ALL_TOOLS.find(a => a.href === href);
                         if (!meta) return null;
                         return { ...meta, enabled: t.enabled };
                     })

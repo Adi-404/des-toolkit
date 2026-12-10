@@ -10,28 +10,19 @@ import ShortcutsCheatsheet from './ShortcutsCheatsheet';
  */
 const GO_TARGETS: Record<string, string> = {
     h: '/',
-    m: '/moodboard',
+    l: '/library',
+    m: '/library',      // legacy: "m" was the moodboard
     f: '/fonts',
+    o: '/sources',
     s: '/settings',
-    c: '/clipboard',
-    n: '/notes-pad',
-    d: '/diff',
-    j: '/json-formatter',
-    p: '/pomodoro',
-    k: '/markdown-preview',
 };
 
 export const GO_TARGET_LABELS: { combo: string; label: string }[] = [
     { combo: 'g h', label: 'Home' },
-    { combo: 'g m', label: 'Moodboard' },
-    { combo: 'g f', label: 'Fonts' },
+    { combo: 'g l', label: 'Library' },
+    { combo: 'g f', label: 'Fontbook' },
+    { combo: 'g o', label: 'Sources' },
     { combo: 'g s', label: 'Settings' },
-    { combo: 'g c', label: 'Clipboard' },
-    { combo: 'g n', label: 'Notes' },
-    { combo: 'g d', label: 'Diff' },
-    { combo: 'g j', label: 'JSON' },
-    { combo: 'g k', label: 'Markdown' },
-    { combo: 'g p', label: 'Pomodoro' },
 ];
 
 const G_MODE_TIMEOUT_MS = 1200;

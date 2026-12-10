@@ -1,4 +1,4 @@
-/* Shared Clay-styled wrapper used by every color (and future Clay) tool. */
+/* Shared Clay-styled page shell. Used by the Sources page. */
 
 .scroll {
     flex: 1;
@@ -75,6 +75,20 @@
 }
 
 .btnPrimary:hover { background: var(--clay-primary-active); }
+
+.btnPrimary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    background: var(--clay-primary);
+}
+
+/* Both buttons are also used on links. */
+.btnPrimary,
+.btnSecondary {
+    font-family: var(--clay-font-body);
+    text-decoration: none;
+    white-space: nowrap;
+}
 
 .btnSecondary {
     display: inline-flex;

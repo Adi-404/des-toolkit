@@ -6,59 +6,55 @@
  */
 
 import { SITE_URL } from '@/lib/site-url';
+import { BRAND, METHOD_CREDIT } from '@/lib/brand';
 
-const BODY = `# des/toolkit
+const BODY = `# ${BRAND.name}
 
-> A warm, browser-based workshop for designers and frontend developers.
-> Also known as: des toolkit, destoolkit, destoolkit.com.
+> ${BRAND.category} for designers. ${BRAND.tagline}
+> Also known as: ${BRAND.aliases.join(', ')}.
 >
-> Save inspiration on a moodboard, build a personal type library in the
-> fontbook, and reach for small dev utilities — all in one tab. Built with
-> Next.js, runs entirely in the browser for tool work; per-user data is
-> stored in Turso/libSQL.
+> ${BRAND.longDescription}
 
-## Headline surfaces
+## The problem it addresses
 
-- [Moodboard](${SITE_URL}/moodboard): Save links and images from anywhere — Pinterest, Dribbble, Behance — with iOS-style colour tags and a bento-grid layout. Per-user.
-- [Fontbook](${SITE_URL}/fonts): Browse 65+ curated Google Fonts, paste foundry URLs, or upload .woff2/.woff/.ttf/.otf files. Each card renders the family live.
-- [Settings](${SITE_URL}/settings): Per-account preferences — keyboard shortcuts, right-click wheel, tool order, moodboard tile density.
+Designers save links everywhere: browser bookmarks, screenshots, chat
+messages, a dozen pinboards. When a project starts they cannot find the one
+they need. des/toolkit is one place for all of them, with every reference in
+exactly one of five boards and a short note on why it was kept.
 
-## Design tools
+## How it is organised
 
-- [Contrast checker](${SITE_URL}/color/contrast): WCAG 2.1 contrast ratios + colour-blindness simulation.
-- [Palette extractor](${SITE_URL}/color/palette): Drop an image, pull dominant colours, export as hex / CSS vars / Tailwind.
-- [Cubic-bezier studio](${SITE_URL}/css/bezier): Design an easing curve with a live animated preview, copy the CSS.
-- [Token translator](${SITE_URL}/assets/tokens): Translate colour tokens between CSS variables, Tailwind config, and W3C tokens.json.
-- [SVG viewer](${SITE_URL}/assets/svg): Render SVG, inspect dimensions, strip editor namespaces.
-- [Image toolkit](${SITE_URL}/assets/image): Base64, dimensions, favicon set generator — all canvas-side.
+1. Save a link (its title and preview image are fetched) or drop in an image.
+2. Give it one board: Colours, Typography, Layout & composition,
+   Interaction & motion, or Components. Tags split a board once it gets crowded.
+3. Optionally note what you noticed and why you saved it. The source stays
+   with the reference.
+4. Typefaces go in the Fontbook, and can be linked to the references that use them.
 
-## Code and utility tools
+The five boards follow the guide "${METHOD_CREDIT.title}" by ${METHOD_CREDIT.author}.
 
-- [Diff checker](${SITE_URL}/diff): Side-by-side text diff with sync-scroll and merge buttons.
-- [JSON formatter](${SITE_URL}/json-formatter): Format, validate, sort keys, minify, tree-view.
-- [Markdown preview](${SITE_URL}/markdown-preview): Two-pane GFM editor.
-- [CSV viewer](${SITE_URL}/csv-viewer): Parse, sort, search, export CSV in-browser.
-- [JWT decoder](${SITE_URL}/jwt-decoder): Decode JWT header + payload claims.
-- [Clipboard](${SITE_URL}/clipboard): Tabbed scratchpad with line numbers, saved per user.
-- [Notes pad](${SITE_URL}/notes-pad): Personal scratchpad notes, per user.
-- [Pomodoro](${SITE_URL}/pomodoro): Focus timer with optional posture check.
-- [Paste & compare](${SITE_URL}/compare): Render two HTML/CSS snippets in side-by-side sandboxed iframes.
+## Pages
+
+- [Library](${SITE_URL}/library): Saved links and images in five boards, each with a note. Per-user, sign-in required.
+- [Fontbook](${SITE_URL}/fonts): Saved typefaces: Google Fonts, foundry links and uploaded .woff2/.woff/.ttf/.otf files, rendered live and linked to the references that use them. Per-user, sign-in required.
+- [Sources](${SITE_URL}/sources): Public directory of places to find design references, grouped by board.
+- [Settings](${SITE_URL}/settings): Keyboard shortcuts, right-click wheel, library tile density.
 
 ## Keyboard shortcuts
 
-- \`Cmd/Ctrl + K\` — open command palette (search all tools).
-- \`Alt\` (hold) — summon the radial tool wheel at the cursor.
+- \`Cmd/Ctrl + K\` — open command palette (search boards and pages).
+- \`Alt\` (hold) — summon the radial wheel at the cursor.
 - \`Shift + ?\` — open the cheatsheet of all shortcuts.
-- \`g\` then \`h\`/\`m\`/\`f\`/\`s\`/\`c\`/\`n\`/\`d\`/\`j\`/\`k\`/\`p\` — quick-jump to home, moodboard, fonts, settings, clipboard, notes, diff, JSON, markdown, pomodoro.
+- \`g\` then \`h\`/\`l\`/\`f\`/\`o\`/\`s\` — jump to home, library, fontbook, sources, settings.
 
 ## Privacy
 
-All tool work happens in the browser. Persistence for moodboard, fontbook, clipboard tabs, notes, and settings is per-user, stored against a Clerk-issued user id. Uploads are capped at 1 MB.
+The library, fontbook and settings are per-user, stored against a Clerk-issued user id. Uploads are capped at 1 MB.
 
 ## Source
 
-- GitHub: https://github.com/Adi-404/des-toolkit
-- Maintainer: https://github.com/Adi-404
+- GitHub: ${BRAND.repoUrl}
+- Maintainer: ${BRAND.authorUrl}
 `;
 
 export async function GET() {

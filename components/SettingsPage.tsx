@@ -168,9 +168,9 @@ export default function SettingsPage() {
                     </div>
                 </section>
 
-                {/* ── Tool wheel order ── */}
+                {/* ── Wheel order ── */}
                 <section className={styles.section}>
-                    <h2 className={styles.sectionTitle}>Tool wheel items</h2>
+                    <h2 className={styles.sectionTitle}>Wheel items</h2>
                     <p className={styles.sectionDesc}>
                         Drag to reorder · toggle to show or hide in the wheel
                     </p>

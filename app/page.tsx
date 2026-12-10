@@ -1,18 +1,17 @@
 import type { Metadata } from 'next';
 import Home from '@/components/Home';
+import { BRAND } from '@/lib/brand';
+
+const TITLE = `${BRAND.name} — ${BRAND.titleLine}`;
 
 export const metadata: Metadata = {
     // Skip the template — the home page wants the full marketing title.
-    title: {
-        absolute: 'des/toolkit — Warm workshop for designers + frontend devs',
-    },
-    description:
-        'A browser-based workshop: save inspiration on a moodboard, build a personal type library, and reach for small dev utilities — contrast, JSON, diff, easing curves — all in one warm tab.',
+    title: { absolute: TITLE },
+    description: BRAND.description,
     alternates: { canonical: '/' },
     openGraph: {
-        title: 'des/toolkit — Warm workshop for designers + frontend devs',
-        description:
-            'Save inspiration, build a font library, and reach for quick frontend utilities — all in one warm tab.',
+        title: TITLE,
+        description: BRAND.description,
         url: '/',
         type: 'website',
     },

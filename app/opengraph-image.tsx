@@ -1,5 +1,6 @@
 import { ImageResponse } from 'next/og';
 import { SITE_URL } from '@/lib/site-url';
+import { BRAND } from '@/lib/brand';
 
 /**
  * Dynamic OpenGraph card for the home page.
@@ -17,7 +18,7 @@ import { SITE_URL } from '@/lib/site-url';
 export const runtime = 'edge';
 
 export const alt =
-    'des/toolkit — A warmer place to design in. Moodboard, fontbook, and frontend tools in one tab.';
+    'des/toolkit — One place for all your design links, sorted into five boards.';
 
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
@@ -68,18 +69,14 @@ export default async function OpenGraphImage() {
         surface: '#f5f0e0',
     };
 
-    // Satori-friendly letter badges. The site's Unicode glyphs (✿ ⧉ ⇄ ◐ ∿)
-    // aren't in Inter and would render as tofu in the OG card, so we use
-    // short letter codes that map back to the tool names visually.
-    const toolBadges: { glyph: string; bg: string; fg: string }[] = [
-        { glyph: 'M',  bg: C.pink,     fg: '#fff' },   // Moodboard
-        { glyph: 'Aa', bg: C.lavender, fg: C.ink  },   // Fonts
-        { glyph: 'Cb', bg: C.peach,    fg: C.ink  },   // Clipboard
-        { glyph: 'Df', bg: C.coral,    fg: '#fff' },   // Diff
-        { glyph: '{}', bg: C.ochre,    fg: C.ink  },   // JSON
-        { glyph: 'Co', bg: C.mint,     fg: C.ink  },   // Contrast
-        { glyph: 'Bz', bg: C.teal,     fg: '#fff' },   // Bezier
-        { glyph: 'Md', bg: C.surface,  fg: C.ink  },   // Markdown
+    // The five boards, in their colours. Plain words rather than the site's
+    // Unicode glyphs, which aren't in Inter and would render as tofu here.
+    const boards: { name: string; bg: string; fg: string }[] = [
+        { name: 'Colours',    bg: C.pink,     fg: C.ink  },
+        { name: 'Typography', bg: C.lavender, fg: C.ink  },
+        { name: 'Layout',     bg: C.peach,    fg: C.ink  },
+        { name: 'Motion',     bg: C.teal,     fg: '#fff' },
+        { name: 'Components', bg: C.ochre,    fg: C.ink  },
     ];
 
     return new ImageResponse(
@@ -126,7 +123,7 @@ export default async function OpenGraphImage() {
                             transformOrigin: 'left center',
                         }}
                     >
-                        alpha
+                        {BRAND.stage}
                     </div>
                 </div>
 
@@ -137,29 +134,28 @@ export default async function OpenGraphImage() {
                             display: 'flex',
                             flexWrap: 'wrap',
                             alignItems: 'baseline',
-                            fontSize: 120,
+                            fontSize: 104,
                             fontWeight: 700,
                             lineHeight: 1,
                             letterSpacing: '-4px',
                             gap: 16,
                         }}
                     >
-                        <span>A warmer place to</span>
+                        <span>One place for all your</span>
                         <span
                             style={{
                                 display: 'flex',
                                 fontFamily: 'Caveat, cursive',
                                 color: C.pink,
-                                fontSize: 144,
+                                fontSize: 128,
                                 lineHeight: 0.9,
                                 letterSpacing: 0,
                                 transform: 'rotate(-2deg)',
                                 transformOrigin: 'center bottom',
                             }}
                         >
-                            design
+                            links.
                         </span>
-                        <span>in.</span>
                     </div>
 
                     <div
@@ -171,11 +167,11 @@ export default async function OpenGraphImage() {
                             maxWidth: 820,
                         }}
                     >
-                        A moodboard, a fontbook, and a small kit of dev utilities — all in one warm tab.
+                        Every design link and image you want to keep, sorted into five boards with a reason on every save.
                     </div>
                 </div>
 
-                {/* Bottom row: tool badges + URL */}
+                {/* Bottom row: the five boards + URL */}
                 <div
                     style={{
                         display: 'flex',
@@ -183,25 +179,24 @@ export default async function OpenGraphImage() {
                         justifyContent: 'space-between',
                     }}
                 >
-                    <div style={{ display: 'flex', gap: 12 }}>
-                        {toolBadges.map((b, i) => (
+                    <div style={{ display: 'flex', gap: 10 }}>
+                        {boards.map((b) => (
                             <div
-                                key={i}
+                                key={b.name}
                                 style={{
                                     display: 'flex',
                                     alignItems: 'center',
-                                    justifyContent: 'center',
-                                    width: 60,
-                                    height: 60,
+                                    height: 56,
+                                    padding: '0 22px',
                                     background: b.bg,
                                     color: b.fg,
                                     borderRadius: 14,
-                                    fontSize: b.glyph.length > 1 ? 22 : 30,
-                                    fontWeight: 600,
-                                    border: `1px solid ${C.hairline}`,
+                                    fontSize: 24,
+                                    fontWeight: 700,
+                                    letterSpacing: '-0.4px',
                                 }}
                             >
-                                {b.glyph}
+                                {b.name}
                             </div>
                         ))}
                     </div>
